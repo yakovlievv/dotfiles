@@ -25,3 +25,5 @@ ln -s ~/dotfiles/vicinae/themes/kanagawa-plum.toml ~/.local/share/vicinae/themes
 fzf (`zsh/.zshenv`), the zsh collapsed prompt, bat (`bat/themes/Kanagawa Plum.tmTheme`), git delta (`git/kanagawa-plum.gitconfig`) and yazi (`yazi/theme.toml`, old one in `theme.catppuccin.toml`) use the same palette. Run `bat cache --build` once on each machine, or bat and delta won't find the theme.
 
 Vimium C: paste `vimium-c/ready.kanagawa-plum.css` into the extension's custom CSS box. `ready.css` is the old Catppuccin one.
+
+Neovim (`nvim/lua/plugins/colorscheme.lua`, kanagawa `colors.palette`) and tmux (`tmux/tmux.conf` palette block) retint only backgrounds and lines; text colours are stock Kanagawa wave. After a palette change in Neovim run `:KanagawaCompile`.
