@@ -11,6 +11,16 @@ for f in CLAUDE.md settings.json; do
 done
 ```
 
+## Theme
+
+`themes/kanagawa-plum.json` is the same palette as the rest of the setup. Link it,
+restart Claude Code if `~/.claude/themes` was new, then pick it in `/theme`.
+
+```sh
+mkdir -p ~/.claude/themes
+ln -sfn ~/dotfiles/claude/themes/kanagawa-plum.json ~/.claude/themes/
+```
+
 ## Per machine (not in dotfiles)
 
 - `~/.claude/machine.md`: instructions for this machine only, imported by `CLAUDE.md`.
