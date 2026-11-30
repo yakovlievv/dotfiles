@@ -72,7 +72,9 @@ background-opacity-cells = true
 background-blur = 10
 # Kanagawa Wave default
 # background = #1F1F28
-background = #0F0F14
+# background = #0F0F14
+# background = #141018
+background = #0d0a10
 
 
 window-decoration = none

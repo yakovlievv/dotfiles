@@ -3801,7 +3801,7 @@
                                 "to": [
                                     {
                                         "key_code": "f",
-                                        "modifiers": ["left_control", "left_option", "left_shift"]
+                                        "modifiers": ["left_control", "left_command"]
                                     }
                                 ],
                                 "type": "basic"

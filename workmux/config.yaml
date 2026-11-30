@@ -1,0 +1,30 @@
+# workmux global config. A project's .workmux.yaml overrides it.
+nerdfont: true
+agent: claude
+
+# `wa` passes --base origin/HEAD; a plain `workmux add` uses main, never the current branch.
+base_branch: auto
+
+# Do not switch to rebase/squash or merge_keep: false. The `task` watcher needs the
+# branch and its original commits to mark the ticket DONE.
+merge_strategy: merge
+merge_keep: true
+
+window_placement: rightmost
+
+panes:
+  - command: <agent>
+    focus: true
+  - split: horizontal
+    percentage: 30
+
+files:
+  copy:
+    - .env
+    - .env.local
+  symlink:
+    - .claude/settings.local.json
+
+# Update local main before merging into it.
+pre_merge:
+  - '! git remote get-url origin >/dev/null 2>&1 || git -C "$WM_PROJECT_ROOT" pull --ff-only'

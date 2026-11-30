@@ -62,6 +62,60 @@
     "anthropic-skills:skill-creator": "off",
     "anthropic-skills:xlsx": "off"
   },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "! command -v workmux >/dev/null || workmux register-agent"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "! command -v workmux >/dev/null || workmux set-window-status working"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt|elicitation_dialog",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "! command -v workmux >/dev/null || workmux set-window-status waiting"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "! command -v workmux >/dev/null || workmux set-window-status working"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "! command -v workmux >/dev/null || workmux set-window-status done"
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
     "lua-lsp@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true,
@@ -85,12 +139,6 @@
         "source": "github",
         "repo": "DietrichGebert/ponytail"
       }
-    },
-    "workmux": {
-      "source": {
-        "source": "github",
-        "repo": "raine/workmux"
-      }
     }
   },
   "syntaxHighlightingDisabled": false,
@@ -111,7 +159,7 @@
     }
   },
   "tui": "fullscreen",
-  "theme": "auto",
+  "theme": "custom:kanagawa-plum",
   "editorMode": "vim",
   "autoCompactEnabled": true,
   "agentPushNotifEnabled": true,

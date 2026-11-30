@@ -32,3 +32,5 @@ ln -sfn ~/dotfiles/claude/themes/kanagawa-plum.json ~/.claude/themes/
 
 - claude.ai connectors (including the vault) follow the account.
 - Plugins are declared in `settings.json`. Auto-install on a fresh machine is untested.
+- `workmux` (agent status hooks in `settings.json`; they do nothing where it is
+  missing). Link its config: `ln -s ~/dotfiles/workmux ~/.config/workmux`.

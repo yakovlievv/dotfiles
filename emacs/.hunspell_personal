@@ -1,4 +1,4 @@
-personal_ws-1.1 en_US 229
+personal_ws-1.1 en_US 231
 accessor
 adelina
 aff
@@ -39,6 +39,7 @@ config
 configs
 convinient
 convo
+corepack
 coreutils
 cybersecurity
 daryna
@@ -190,6 +191,7 @@ tetya
 tg
 thinkpad
 timestamptz
+tmn
 tmux
 todo's
 tourette

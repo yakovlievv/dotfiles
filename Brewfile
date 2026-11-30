@@ -27,6 +27,7 @@ brew "neovim", args: ["HEAD"]
 # Terminal multiplexer
 brew "tmux"
 brew "tpm"
+brew "workmux"
 
 # Dev tooling
 brew "fnm"
@@ -69,7 +70,6 @@ cask "karabiner-elements"
 cask "kitty"
 cask "obs"
 cask "obsidian"
-cask "raycast"
 cask "steam"
 cask "telegram"
 cask "wezterm"
