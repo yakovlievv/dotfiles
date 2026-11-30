@@ -38,7 +38,42 @@
 }
 
 :root:not([zen-private-window]) #navigator-toolbox {
-  --tab-background-color-selected: rgba(85, 64, 122, 0.6) !important;
+  --tab-background-color-selected: rgba(97, 88, 105, 0.5) !important;
+}
+
+/* tabs: rounder */
+:root:not([zen-private-window]) .tabbrowser-tab .tab-background {
+  border-radius: 12px !important;
+}
+
+/* essentials: plum tiles */
+:root:not([zen-private-window]) .tabbrowser-tab[zen-essential] .tab-background {
+  background: rgba(56, 48, 63, 0.4) !important;
+}
+
+:root:not([zen-private-window]) .tabbrowser-tab[zen-essential][selected] .tab-background {
+  background: rgba(97, 88, 105, 0.5) !important;
+}
+
+/* url bar results, like the Vimium bar: no divider, violet selected row */
+:root:not([zen-private-window]) #urlbar {
+  --urlbarview-separator-color: transparent !important;
+}
+
+:root:not([zen-private-window]) #urlbar .urlbarView-row:hover {
+  background-color: rgba(56, 48, 63, 0.5) !important;
+}
+
+:root:not([zen-private-window]) #urlbar .urlbarView-row[selected] {
+  background-color: rgba(85, 64, 122, 0.6) !important;
+}
+
+:root:not([zen-private-window]) #urlbar .urlbarView-row[selected] * {
+  color: #dcd7ba !important;
+}
+
+:root:not([zen-private-window]) #urlbar .urlbarView strong {
+  color: #957fb8 !important;
 }
 
 /* floating url bar */

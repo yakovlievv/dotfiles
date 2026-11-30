@@ -1,0 +1,157 @@
+/* ==UserStyle==
+@name           Google Search: Kanagawa Plum
+@namespace      dotfiles
+@version        1.0.0
+@description    Plum backgrounds and Kanagawa text on Google Search
+==/UserStyle== */
+
+@-moz-document regexp("https://(www\\.)?google\\.[a-z.]+/(\\?.*|search.*|webhp.*|#.*)?") {
+  :root {
+    color-scheme: dark !important;
+    scrollbar-color: #7a5fa8 transparent;
+  }
+
+  /* page and its big containers */
+  html,
+  body,
+  #gb,
+  #searchform,
+  .sfbg,
+  .minidiv .sfbg,
+  .minidiv,
+  #appbar,
+  #hdtb,
+  .Fgvgjc,
+  #top_nav,
+  #cnt,
+  #main,
+  #rcnt,
+  #center_col,
+  #rhs,
+  #botstuff,
+  #footcnt,
+  #sfooter,
+  .fbar,
+  .o3j99,
+  .c93Gbe {
+    background-color: #1c1721 !important;
+    color: #dcd7ba !important;
+    border-color: #38303f !important;
+  }
+
+  /* home page footer and buttons, which stay light without these */
+  [role="contentinfo"],
+  [role="contentinfo"] div {
+    background-color: #141018 !important;
+    color: #c8c093 !important;
+    border-color: #38303f !important;
+  }
+
+  [role="contentinfo"] a {
+    color: #c8c093 !important;
+  }
+
+  .gNO89b,
+  .RNmpXc {
+    background: #38303f !important;
+    border-color: #38303f !important;
+    color: #dcd7ba !important;
+  }
+
+  a[href*="accounts.google.com/ServiceLogin"],
+  a[href*="accounts.google.com/ServiceLogin"] * {
+    background-color: #957fb8 !important;
+    border-color: #957fb8 !important;
+    color: #1c1721 !important;
+  }
+
+  ::selection {
+    background-color: #55407a !important;
+    color: #dcd7ba !important;
+  }
+
+  /* search box and its suggestions */
+  .RNNXgb,
+  .aajZCb,
+  .UUbT9,
+  .emcav .RNNXgb,
+  .sbfc .RNNXgb {
+    background-color: #231d2a !important;
+    border-color: #38303f !important;
+    box-shadow: none !important;
+  }
+
+  textarea,
+  input[name="q"],
+  .gLFyf {
+    color: #dcd7ba !important;
+    caret-color: #dcd7ba !important;
+  }
+
+  .aajZCb *,
+  .UUbT9 * {
+    color: #dcd7ba;
+  }
+
+  .sbct.sbhl,
+  .sbct:hover {
+    background-color: rgba(85, 64, 122, 0.6) !important;
+  }
+
+  /* results */
+  a,
+  a h3,
+  h3 {
+    color: #7e9cd8 !important;
+  }
+
+  a:visited,
+  a:visited h3 {
+    color: #957fb8 !important;
+  }
+
+  cite,
+  cite span,
+  .VuuXrf {
+    color: #98bb6c !important;
+  }
+
+  .VwiC3b,
+  .VwiC3b span,
+  .lEBKkf,
+  .st,
+  .wHYlTd {
+    color: #c8c093 !important;
+  }
+
+  .VwiC3b em,
+  em {
+    color: #e6c384 !important;
+  }
+
+  h1,
+  h2,
+  [role="heading"] {
+    color: #dcd7ba !important;
+  }
+
+  /* tabs under the search box (All, Images, ...) */
+  [role="navigation"] a,
+  [role="navigation"] [role="listitem"] div {
+    color: #c8c093 !important;
+  }
+
+  [role="navigation"] [aria-current="page"],
+  [role="navigation"] [selected] div {
+    color: #dcd7ba !important;
+    border-color: #957fb8 !important;
+  }
+
+  /* cards and separators */
+  .related-question-pair,
+  .ULSxyf,
+  .wDYxhc,
+  .kp-wholepage {
+    border-color: #38303f !important;
+  }
+}

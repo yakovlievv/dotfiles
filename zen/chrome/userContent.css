@@ -1,0 +1,55 @@
+/* ---------------------------------------------------------------------------
+ * Kanagawa Plum for page content. Restart Zen after editing.
+ * ------------------------------------------------------------------------- */
+
+/* Zen's own pages: settings, add-ons, config and friends */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings"),
+  url-prefix("about:addons"), url-prefix("about:config"),
+  url-prefix("about:support"), url-prefix("about:processes"),
+  url-prefix("about:profiles"), url-prefix("about:debugging"),
+  url-prefix("about:downloads"), url-prefix("about:logins") {
+  :root {
+    --background-color-canvas: #1c1721 !important;
+    --background-color-box: #231d2a !important;
+    --text-color: #dcd7ba !important;
+    --text-color-deemphasized: #c8c093 !important;
+    --border-color: #38303f !important;
+    --color-accent-primary: #957fb8 !important;
+    --color-accent-primary-hover: #9cabca !important;
+    --color-accent-primary-active: #9cabca !important;
+    --link-color: #7e9cd8 !important;
+    --link-color-hover: #7fb4ca !important;
+
+    /* older names, still used by parts of these pages */
+    --in-content-page-background: #1c1721 !important;
+    --in-content-page-color: #dcd7ba !important;
+    --in-content-box-background: #231d2a !important;
+    --in-content-border-color: #38303f !important;
+    --in-content-accent-color: #957fb8 !important;
+    --in-content-primary-button-background: #957fb8 !important;
+    --in-content-primary-button-background-hover: #9cabca !important;
+    --in-content-primary-button-text-color: #1c1721 !important;
+    --button-background-color-primary: #957fb8 !important;
+    --button-background-color-primary-hover: #9cabca !important;
+    --button-text-color-primary: #1c1721 !important;
+
+    background-color: #1c1721 !important;
+    color: #dcd7ba !important;
+  }
+
+  body {
+    background-color: #1c1721 !important;
+  }
+}
+
+/* Websites: only the selection highlight and the scrollbars */
+@-moz-document url-prefix("http://"), url-prefix("https://"), url-prefix("file://") {
+  :root {
+    scrollbar-color: #7a5fa8 transparent !important;
+  }
+
+  ::selection {
+    background-color: #55407a !important;
+    color: #dcd7ba !important;
+  }
+}

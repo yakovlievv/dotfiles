@@ -27,3 +27,7 @@ fzf (`zsh/.zshenv`), the zsh collapsed prompt, bat (`bat/themes/Kanagawa Plum.tm
 Vimium C: paste `vimium-c/ready.kanagawa-plum.css` into the extension's custom CSS box. `ready.css` is the old Catppuccin one.
 
 Neovim (`nvim/lua/plugins/colorscheme.lua`, kanagawa `colors.palette`) and tmux (`tmux/tmux.conf` palette block) retint only backgrounds and lines; text colours are stock Kanagawa wave. After a palette change in Neovim run `:KanagawaCompile`.
+
+## Google Search (Stylus)
+
+`stylus/google-kanagawa-plum.user.css`: in Stylus, "Write new style", tick "as UserCSS", paste the file and save. It relies on Google's class names, so it can break when Google changes them.

@@ -23,6 +23,10 @@ and device names). The genuine settings are hand-picked into `user.js`.
 `chrome/userChrome.css` tints Zen with Kanagawa Plum and keeps the window
 translucent. It overrides the workspace theme picker's colours; private windows
 are left alone. Tune `--plum-tint`, then restart Zen.
+It also styles the tabs (rounder, plum-grey active tab) and the URL bar results.
+
+`chrome/userContent.css` themes the `about:` pages and, on websites, only the text
+selection and scrollbars.
 
 ## Deploy
 
