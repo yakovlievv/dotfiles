@@ -31,3 +31,7 @@ Neovim (`nvim/lua/plugins/colorscheme.lua`, kanagawa `colors.palette`) and tmux 
 ## Google Search (Stylus)
 
 `stylus/google-kanagawa-plum.user.css`: in Stylus, "Write new style", tick "as UserCSS", paste the file and save. It relies on Google's class names, so it can break when Google changes them.
+
+## Starship
+
+`starship/starship.toml`: plum greys, faint dot filler, exit code on failure. There is no live clock; past prompts show the time each command was run (`_transient_prompt` in `.zshrc`).

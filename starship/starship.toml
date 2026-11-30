@@ -11,7 +11,7 @@ $git_branch\
 $git_state\
 $fill\
 $cmd_duration\
-$time
+$status
 $character"""
 
 right_format = """
@@ -31,13 +31,13 @@ format = "[$user](bold red)@"
 
 [fill]
 symbol = "."
-style = "overlay0"
+style = "surface0"
 
-[time]
+# Exit code of the last command, shown only when it failed. The time of each
+# command is on the collapsed prompt (_transient_prompt in .zshrc).
+[status]
 disabled = false
-format = " [ $time]($style)"
-time_format = "%H:%M:%S"
-style = "bold overlay1"
+format = " [✘ $status](bold red)"
 
 [character]
 success_symbol = "[❯](lavender)"
@@ -116,16 +116,16 @@ blue = "#7E9CD8"
 lavender = "#9CABCA"
 text = "#DCD7BA"
 subtext1 = "#C8C093"
-subtext0 = "#938AA9"
+subtext0 = "#727169"
 overlay2 = "#9CABCA"
-overlay1 = "#938AA9"
-overlay0 = "#717C7C"
-surface2 = "#727169"
-surface1 = "#54546D"
-surface0 = "#363646"
-base = "#1F1F28"
-mantle = "#16161D"
-crust = "#0D0C0C"
+overlay1 = "#727169"
+overlay0 = "#625E5A"
+surface2 = "#615869"
+surface1 = "#4d4554"
+surface0 = "#38303f"
+base = "#1c1721"
+mantle = "#141018"
+crust = "#0d0a10"
 
 # Previous theme -- kept for reference / quick revert
 # [palettes.catppuccin_mocha]
