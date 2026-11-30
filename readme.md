@@ -22,7 +22,7 @@ ln -s ~/dotfiles/vicinae/themes/kanagawa-plum.toml ~/.local/share/vicinae/themes
 
 ## Terminal tools (Kanagawa Plum)
 
-fzf (`zsh/.zshenv`), the zsh collapsed prompt, bat (`bat/themes/Kanagawa Plum.tmTheme`), git delta (`git/kanagawa-plum.gitconfig`) and yazi (`yazi/theme.toml`, old one in `theme.catppuccin.toml`) use the same palette. Run `bat cache --build` once on each machine, or bat and delta won't find the theme.
+fzf (`zsh/.zshenv`), the zsh collapsed prompt, bat (`bat/themes/Kanagawa Plum.tmTheme`) and git delta (`git/kanagawa-plum.gitconfig`) use the same palette. yazi uses the `dangooddd/kanagawa` flavor (`ya pkg install`) with plum backgrounds overridden in `yazi/theme.toml`. Run `bat cache --build` once on each machine, or bat and delta won't find the theme.
 
 Vimium C: paste `vimium-c/ready.kanagawa-plum.css` into the extension's custom CSS box. `ready.css` is the old Catppuccin one.
 
