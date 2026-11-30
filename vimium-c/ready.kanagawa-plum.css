@@ -23,55 +23,123 @@
 }
 
 /* #omni */
+/* Looks like Zen's floating url bar. Heights stay at Vimium C's own (bar 54px,
+   row 44px) because it sizes the popup from them. */
 body {
-  background: transparent;
-  border-radius: 8px;
-  backdrop-filter: blur(8px);
-}
-
-#bar {
   background: rgba(20, 16, 24, 0.92);
-  border-bottom: 1px solid #38303f;
-  border-radius: 8px 8px 0 0;
+  border-radius: 12px;
+  backdrop-filter: blur(40px);
 }
 
+body::after {
+  content: "";
+  border: 1px solid rgba(220, 215, 186, 0.18);
+  border-radius: 12px;
+}
+
+/* search field: magnifier on the left, no divider */
+#bar,
 #bar.empty {
-  border-radius: 8px;
+  background: transparent;
+  border: none;
+}
+
+#bar::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 19px;
+  width: 16px;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239c979f' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='6.5' cy='6.5' r='5'/%3E%3Cpath d='M10.5 10.5L15 15'/%3E%3C/svg%3E")
+    no-repeat;
 }
 
 #input {
   background: transparent;
-  border: 0px solid #38303f;
-  color: #dcd7ba;
+  border: none;
   box-shadow: none;
-  border-radius: 6px;
+  color: #dcd7ba;
+  caret-color: #dcd7ba;
+  font: 18px/34px system-ui, sans-serif;
+  padding-left: 44px;
+}
+
+#toolbar {
+  display: none;
 }
 
 #list {
-  background: rgba(20, 16, 24, 0.92);
-  border-radius: 0 0 8px 8px;
+  background: transparent;
 }
 
+/* one line per result: icon, title, dash, address */
 .item {
-  border-bottom: 1px solid rgba(56, 48, 63, 0.5);
+  display: flex;
+  align-items: center;
+  border: none;
+  border-radius: 8px;
+  margin: 0 8px;
+  padding: 0 14px;
 }
 
 .item:hover {
-  background: rgba(56, 48, 63, 0.7);
-  border-style: none;
+  background: rgba(56, 48, 63, 0.5);
 }
 
 .item.s {
-  background: rgba(77, 69, 84, 0.8);
-  border-style: none;
+  background: rgba(85, 64, 122, 0.6);
 }
 
 .top {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 65%;
   color: #dcd7ba;
+  font: 500 15px/20px system-ui, sans-serif;
+  white-space: nowrap;
 }
 
-a {
-  color: #7e9cd8;
+.icon {
+  flex: none;
+  margin: 0 14px 0 0;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.label,
+.time {
+  flex: none;
+  color: #727169;
+}
+
+.bottom {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  height: 20px;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #9c979f;
+}
+
+.bottom::before {
+  content: "—";
+  color: #625e5a;
+  margin: 0 8px;
+}
+
+a,
+.mono-url a {
+  color: #9c979f;
+  font: 15px/20px system-ui, sans-serif;
 }
 
 match {
@@ -80,15 +148,5 @@ match {
 }
 
 .title > match {
-  text-decoration: underline;
-}
-
-.label,
-.time {
-  color: #625e5a;
-}
-
-body::after {
-  border: 1px solid rgba(156, 171, 202, 0.15);
-  border-radius: 8px;
+  text-decoration: none;
 }

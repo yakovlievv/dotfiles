@@ -18,6 +18,12 @@ Reproducible Zen (Firefox) config, synced via dotfiles + Syncthing.
 99% volatile junk (telemetry IDs, sync state, timestamps, machine-specific ABIs
 and device names). The genuine settings are hand-picked into `user.js`.
 
+## Styling
+
+`chrome/userChrome.css` tints Zen with Kanagawa Plum and keeps the window
+translucent. It overrides the workspace theme picker's colours; private windows
+are left alone. Tune `--plum-tint`, then restart Zen.
+
 ## Deploy
 
 ```sh

@@ -1,20 +1,59 @@
 /* ---------------------------------------------------------------------------
- * Darken the translucent chrome — LINUX ONLY.
+ * Kanagawa Plum for Zen's chrome. The window stays translucent.
  *
- * Zen runs a fully transparent window on Linux (zen.widget.linux.transparency),
- * so the compositor's blur shows the raw wallpaper — bright wallpaper => washed
- * out. This lays a dark semi-transparent tint over the blur: still see-through,
- * but muted to a dark navy instead of a bright wash.
+ * TUNE: the alpha (last value) in --plum-tint. Higher = darker and less
+ * see-through, lower = more transparent. Restart Zen after editing.
  *
- * Scoped to Linux via @media (-moz-platform) so macOS vibrancy is untouched.
- *
- * TUNE: the alpha (last value in --zen-tint). Higher = darker / less wallpaper,
- * lower = more transparent. 0.55–0.75 is a good range.
+ * These override the colours from Zen's workspace theme picker.
+ * Private windows keep Zen's own look.
  * ------------------------------------------------------------------------- */
 
+:root:not([zen-private-window]) {
+  --plum-tint: rgba(13, 10, 16, 0.15);
+
+  --zen-primary-color: #957fb8 !important;
+  --toolbox-textcolor: #dcd7ba !important;
+
+  /* menus and panels */
+  --arrowpanel-background: #141018 !important;
+  --arrowpanel-color: #dcd7ba !important;
+  --arrowpanel-border-color: #38303f !important;
+
+  /* sidebar when it slides out in compact mode */
+  --zen-compact-mode-toolbar-background: #0d0a10 !important;
+  --zen-compact-mode-toolbar-acrylic-background: rgba(13, 10, 16, 0.4) !important;
+}
+
+/* the window itself */
+@media (-moz-platform: macos) {
+  :root:not([zen-private-window]) {
+    --zen-main-browser-background: var(--plum-tint) !important;
+    --zen-main-browser-background-toolbar: var(--plum-tint) !important;
+  }
+}
+
+/* empty tab / transparent pages: a lighter plum than the chrome, instead of Zen's grey card */
+:root:not([zen-private-window]) .browserSidebarContainer {
+  --zen-transparent-browser-background: rgba(56, 48, 63, 0.12) !important;
+}
+
+:root:not([zen-private-window]) #navigator-toolbox {
+  --tab-background-color-selected: rgba(85, 64, 122, 0.6) !important;
+}
+
+/* floating url bar */
+:root:not([zen-private-window]) #urlbar .urlbar-background {
+  background-color: rgba(20, 16, 24, 0.5) !important;
+  backdrop-filter: blur(40px) !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * LINUX: the window is fully transparent there (zen.widget.linux.transparency),
+ * so a bright wallpaper washes it out. Tint the layers directly.
+ * ------------------------------------------------------------------------- */
 @media (-moz-platform: linux) {
   :root {
-    --zen-tint: rgba(18, 20, 32, 0.45);
+    --zen-tint: rgba(28, 23, 33, 0.45);
   }
 
   /* Sidebar + toolbar chrome (the translucent strip with tabs). */
@@ -25,7 +64,7 @@
     background-color: var(--zen-tint) !important;
   }
 
-  /* Window base layer — darkens transparent content areas (blank/new-tab
+  /* Window base layer: darkens transparent content areas (blank/new-tab
    * pages) so they match the sidebar instead of glowing with the wallpaper. */
   #main-window,
   #browser,
