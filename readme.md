@@ -7,3 +7,21 @@ ln -s ~/dotfiles/bin ~/bin
 ```
 
 Claude Code setup: see `claude/README.md`.
+
+## Telegram / AyuGram theme
+
+`telegram/kanagawa-plum.tdesktop-theme` matches the Emacs colours (plum backgrounds, Kanagawa text). It is Catppuccin Mocha from `catppuccin/telegram` with the palette swapped; rebuild with `python3 telegram/build.py <catppuccin src/mocha/desktop file>`. To install, send the file to Saved Messages, click it and apply.
+
+## Vicinae theme
+
+`vicinae/themes/kanagawa-plum.toml` is the same palette. Link it into place, then `vicinae theme set kanagawa-plum`:
+
+```sh
+ln -s ~/dotfiles/vicinae/themes/kanagawa-plum.toml ~/.local/share/vicinae/themes/
+```
+
+## Terminal tools (Kanagawa Plum)
+
+fzf (`zsh/.zshenv`), the zsh collapsed prompt, bat (`bat/themes/Kanagawa Plum.tmTheme`), git delta (`git/kanagawa-plum.gitconfig`) and yazi (`yazi/theme.toml`, old one in `theme.catppuccin.toml`) use the same palette. Run `bat cache --build` once on each machine, or bat and delta won't find the theme.
+
+Vimium C: paste `vimium-c/ready.kanagawa-plum.css` into the extension's custom CSS box. `ready.css` is the old Catppuccin one.

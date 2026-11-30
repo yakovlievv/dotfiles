@@ -300,11 +300,11 @@ Set GOOGLE_BOOKS_API_KEY in the .env file next to this file."
 (defun book-gallery--heatmap-color (minutes)
   "Return a color for MINUTES of reading."
   (cond
-   ((= minutes 0)  "#313244")
-   ((< minutes 30)  "#585b70")
-   ((< minutes 60)  "#74c7a4")
-   ((< minutes 120) "#a6e3a1")
-   (t               "#94e2d5")))
+   ((= minutes 0)  "#38303f")
+   ((< minutes 30)  "#615869")
+   ((< minutes 60)  "#76946A")
+   ((< minutes 120) "#98BB6C")
+   (t               "#7AA89F")))
 
 (defun book-gallery--render-heatmap (daily-hash)
   "Render a reading heatmap from DAILY-HASH (date → minutes)."
@@ -319,7 +319,7 @@ Set GOOGLE_BOOKS_API_KEY in the .env file next to this file."
     ;; Row per day of week
     (dotimes (day-idx 7)
       (insert "  "
-              (propertize (nth day-idx day-names) 'face '(:foreground "#6c7086"))
+              (propertize (nth day-idx day-names) 'face '(:foreground "#727169"))
               "  ")
       (dotimes (week-idx weeks)
         (let* ((offset (- days-back (- (* (- (1- weeks) week-idx) 7)
@@ -336,7 +336,7 @@ Set GOOGLE_BOOKS_API_KEY in the .env file next to this file."
                (color (book-gallery--heatmap-color mins))
                (future-p (time-less-p (current-time) cell-time)))
           (insert (if future-p
-                      (propertize " " 'face '(:foreground "#1e1e2e"))
+                      (propertize " " 'face '(:foreground "#231d2a"))
                     (propertize "■" 'face `(:foreground ,color)))
                   " ")))
       (insert "\n"))
@@ -380,16 +380,16 @@ Set GOOGLE_BOOKS_API_KEY in the .env file next to this file."
 
 (defun book-gallery--status-face (status)
   (pcase status
-    ("active"   '(:foreground "#1e1e2e" :background "#a6e3a1" :weight bold))
-    ("finished" '(:foreground "#1e1e2e" :background "#89b4fa" :weight bold))
-    ("planned"  '(:foreground "#1e1e2e" :background "#f9e2af" :weight bold))
-    (_          '(:foreground "#1e1e2e" :background "#6c7086" :weight bold))))
+    ("active"   '(:foreground "#231d2a" :background "#98BB6C" :weight bold))
+    ("finished" '(:foreground "#231d2a" :background "#7E9CD8" :weight bold))
+    ("planned"  '(:foreground "#231d2a" :background "#E6C384" :weight bold))
+    (_          '(:foreground "#231d2a" :background "#727169" :weight bold))))
 
 (defun book-gallery--rating-string (rating)
   (let ((filled (make-string (min rating 5) ?*))
         (empty (make-string (max 0 (- 5 (min rating 5))) ?*)))
-    (concat (propertize filled 'face '(:foreground "#f9e2af"))
-            (propertize empty 'face '(:foreground "#45475a")))))
+    (concat (propertize filled 'face '(:foreground "#E6C384"))
+            (propertize empty 'face '(:foreground "#4d4554")))))
 
 (defun book-gallery--progress-bar (current total &optional status)
   (let* ((pct (if (> total 0) (/ (* 100.0 current) total) 0))
@@ -397,13 +397,13 @@ Set GOOGLE_BOOKS_API_KEY in the .env file next to this file."
          (filled (round (* bar-width (/ pct 100.0))))
          (empty (- bar-width filled))
          (bar-color (pcase status
-                      ("active"   "#a6e3a1")
-                      ("finished" "#89b4fa")
-                      ("planned"  "#f9e2af")
-                      (_          "#a6e3a1"))))
+                      ("active"   "#98BB6C")
+                      ("finished" "#7E9CD8")
+                      ("planned"  "#E6C384")
+                      (_          "#98BB6C"))))
     (concat (propertize (make-string filled ?#) 'face `(:foreground ,bar-color))
-            (propertize (make-string empty ?-) 'face '(:foreground "#313244"))
-            (propertize (format " %d%%" (round pct)) 'face '(:foreground "#6c7086")))))
+            (propertize (make-string empty ?-) 'face '(:foreground "#38303f"))
+            (propertize (format " %d%%" (round pct)) 'face '(:foreground "#727169")))))
 
 (defun book-gallery--format-hours (minutes)
   "Format MINUTES as a human-readable hours string."
@@ -453,10 +453,10 @@ Set GOOGLE_BOOKS_API_KEY in the .env file next to this file."
   "Create an SVG status badge WIDTH pixels wide."
   (let* ((label (upcase (or status "?")))
          (colors (pcase status
-                   ("active"   '("#a6e3a1" "#1e1e2e"))
-                   ("finished" '("#89b4fa" "#1e1e2e"))
-                   ("planned"  '("#f9e2af" "#1e1e2e"))
-                   (_          '("#6c7086" "#1e1e2e"))))
+                   ("active"   '("#98BB6C" "#231d2a"))
+                   ("finished" '("#7E9CD8" "#231d2a"))
+                   ("planned"  '("#E6C384" "#231d2a"))
+                   (_          '("#727169" "#231d2a"))))
          (bg (car colors))
          (fg (cadr colors))
          (h 20)
@@ -490,7 +490,7 @@ fill='%s' text-anchor='middle' dominant-baseline='central'>%s</text></svg>"
                       (when-let* ((local (book-gallery--download-cover cover-url)))
                         (book-gallery--create-cover-image local))))
          (cover-px-w (when cover-img (car (image-size cover-img t))))
-         (dot (propertize " · " 'face '(:foreground "#45475a")))
+         (dot (propertize " · " 'face '(:foreground "#4d4554")))
          (clocking-p (and (fboundp 'org-clocking-p)
                           (org-clocking-p)
                           (eq (marker-buffer org-clock-marker)
@@ -504,9 +504,9 @@ fill='%s' text-anchor='middle' dominant-baseline='central'>%s</text></svg>"
       (insert (propertize title 'face '(:weight bold :height 1.1)))
       (put-text-property title-start (point) 'book-title t))
     (insert "  ")
-    (insert (propertize author 'face '(:foreground "#a6adc8")))
+    (insert (propertize author 'face '(:foreground "#C8C093")))
     (when clocking-p
-      (insert "  " (propertize "● reading" 'face '(:foreground "#a6e3a1" :weight bold))))
+      (insert "  " (propertize "● reading" 'face '(:foreground "#98BB6C" :weight bold))))
     (insert "\n")
     ;; Line 2: [status badge]   rating · tags · progress · clock
     (insert "  ")
@@ -521,39 +521,39 @@ fill='%s' text-anchor='middle' dominant-baseline='central'>%s</text></svg>"
     (when area-tags
       (insert dot)
       (insert (mapconcat (lambda (tag)
-                           (propertize tag 'face '(:foreground "#cba6f7")))
+                           (propertize tag 'face '(:foreground "#957FB8")))
                          area-tags
-                         (propertize ", " 'face '(:foreground "#45475a")))))
+                         (propertize ", " 'face '(:foreground "#4d4554")))))
     (when (> total-pages 0)
       (insert dot)
       (insert (book-gallery--progress-bar pages-read total-pages status)))
     (when (> clock-min 0)
       (insert dot)
       (insert (propertize (book-gallery--format-hours clock-min)
-                          'face '(:foreground "#89b4fa"))))
+                          'face '(:foreground "#7E9CD8"))))
     ;; Reading pace: pages/hr + estimated time left
     (when (and (> clock-min 0) (> pages-read 0))
       (let* ((pages-per-hr (/ (* 60.0 pages-read) clock-min))
              (remaining (- total-pages pages-read))
              (hrs-left (if (> pages-per-hr 0) (/ remaining pages-per-hr) 0)))
         (insert dot)
-        (insert (propertize (format "%.0f p/hr" pages-per-hr) 'face '(:foreground "#cba6f7")))
+        (insert (propertize (format "%.0f p/hr" pages-per-hr) 'face '(:foreground "#957FB8")))
         (when (and (> remaining 0) (> hrs-left 0))
           (insert (propertize (format " ~%s left" (book-gallery--format-hours (round (* 60 hrs-left))))
-                              'face '(:foreground "#6c7086"))))))
+                              'face '(:foreground "#727169"))))))
     ;; Links
     (when (> link-count 0)
       (insert dot)
       (insert (propertize (format "%d %s" link-count (if (= link-count 1) "link" "links"))
-                    'face '(:foreground "#94e2d5"))))
+                    'face '(:foreground "#7AA89F"))))
     ;; Started date
     (when started
       (insert dot)
-      (insert (propertize (concat "from " started) 'face '(:foreground "#6c7086"))))
+      (insert (propertize (concat "from " started) 'face '(:foreground "#727169"))))
     ;; Last read
     (when last-read
       (insert dot)
-      (insert (propertize last-read 'face '(:foreground "#6c7086"))))
+      (insert (propertize last-read 'face '(:foreground "#727169"))))
     (insert "\n")
     ;; Spacer between entries
     (insert (propertize "\n" 'line-spacing 12))
@@ -582,62 +582,62 @@ fill='%s' text-anchor='middle' dominant-baseline='central'>%s</text></svg>"
                                           (and lr (string-prefix-p year-str lr)))))
                                  all-books))))
     ;; Stats
-    (let* ((dot (propertize " · " 'face '(:foreground "#45475a")))
+    (let* ((dot (propertize " · " 'face '(:foreground "#4d4554")))
            (streak (if book-gallery--daily-cache
                        (book-gallery--calculate-streak book-gallery--daily-cache)
                      0))
            (streak-str (if (> streak 0)
-                           (concat (propertize "󰈸" 'face '(:foreground "#f9e2af"))
+                           (concat (propertize "󰈸" 'face '(:foreground "#E6C384"))
                                    (propertize (format " %d" streak)
-                                               'face '(:foreground "#f9e2af")))
-                         (propertize "󰈸 0" 'face '(:foreground "#45475a"))))
+                                               'face '(:foreground "#E6C384")))
+                         (propertize "󰈸 0" 'face '(:foreground "#4d4554"))))
            (goal book-gallery-weekly-goal-minutes)
            (show-goal (> goal 0))
            (bar-w 10)
            (pct (if show-goal (min 100 (round (* 100.0 (/ (float week-min) goal)))) 0))
            (filled (round (* bar-w (/ pct 100.0))))
            (empty (- bar-w filled))
-           (color "#a6e3a1"))
+           (color "#98BB6C"))
       (insert "  "
-              (propertize (format "%d total" total) 'face '(:foreground "#cdd6f4"))
+              (propertize (format "%d total" total) 'face '(:foreground "#DCD7BA"))
               dot
-              (propertize (number-to-string active) 'face '(:foreground "#a6e3a1"))
-              (propertize "-" 'face '(:foreground "#45475a"))
-              (propertize (number-to-string finished) 'face '(:foreground "#89b4fa"))
-              (propertize "-" 'face '(:foreground "#45475a"))
-              (propertize (number-to-string planned) 'face '(:foreground "#f9e2af"))
+              (propertize (number-to-string active) 'face '(:foreground "#98BB6C"))
+              (propertize "-" 'face '(:foreground "#4d4554"))
+              (propertize (number-to-string finished) 'face '(:foreground "#7E9CD8"))
+              (propertize "-" 'face '(:foreground "#4d4554"))
+              (propertize (number-to-string planned) 'face '(:foreground "#E6C384"))
               dot
-              (propertize "year " 'face '(:foreground "#89b4fa"))
-              (propertize (book-gallery--format-hours year-min) 'face '(:foreground "#89b4fa"))
-              (propertize "-" 'face '(:foreground "#45475a"))
+              (propertize "year " 'face '(:foreground "#7E9CD8"))
+              (propertize (book-gallery--format-hours year-min) 'face '(:foreground "#7E9CD8"))
+              (propertize "-" 'face '(:foreground "#4d4554"))
               (propertize (format "%d %s" year-finished (if (= year-finished 1) "book" "books"))
-                          'face '(:foreground "#89b4fa"))
+                          'face '(:foreground "#7E9CD8"))
               dot
               (propertize (format "week %s" (book-gallery--format-hours week-min))
-                          'face '(:foreground "#a6e3a1"))
+                          'face '(:foreground "#98BB6C"))
               (if show-goal
                   (concat (propertize (format "/%s " (book-gallery--format-hours goal))
-                                      'face '(:foreground "#45475a"))
+                                      'face '(:foreground "#4d4554"))
                           (propertize (make-string filled ?#) 'face `(:foreground ,color))
-                          (propertize (make-string empty ?-) 'face '(:foreground "#313244")))
+                          (propertize (make-string empty ?-) 'face '(:foreground "#38303f")))
                 "")
               dot
               (propertize (format "today %s" (book-gallery--format-hours today-min))
-                          'face '(:foreground "#f9e2af"))
+                          'face '(:foreground "#E6C384"))
               dot
               (propertize (symbol-name book-gallery--sort-key)
-                          'face '(:foreground "#6c7086"))
+                          'face '(:foreground "#727169"))
               (if book-gallery--filter-status
-                  (concat (propertize " · " 'face '(:foreground "#313244"))
-                          (propertize book-gallery--filter-status 'face '(:foreground "#6c7086")))
+                  (concat (propertize " · " 'face '(:foreground "#38303f"))
+                          (propertize book-gallery--filter-status 'face '(:foreground "#727169")))
                 "")
               (if book-gallery--filter-tag
-                  (concat (propertize " · " 'face '(:foreground "#313244"))
-                          (propertize book-gallery--filter-tag 'face '(:foreground "#6c7086")))
+                  (concat (propertize " · " 'face '(:foreground "#38303f"))
+                          (propertize book-gallery--filter-tag 'face '(:foreground "#727169")))
                 "")
               (if book-gallery--filter-title
-                  (concat (propertize " · " 'face '(:foreground "#313244"))
-                          (propertize (concat "/" book-gallery--filter-title) 'face '(:foreground "#6c7086")))
+                  (concat (propertize " · " 'face '(:foreground "#38303f"))
+                          (propertize (concat "/" book-gallery--filter-title) 'face '(:foreground "#727169")))
                 "")
               (propertize " " 'display `(space :align-to (- right ,(+ 2 (length (format "󰈸 %d" streak))))))
               streak-str
@@ -662,7 +662,7 @@ fill='%s' text-anchor='middle' dominant-baseline='central'>%s</text></svg>"
         (erase-buffer)
         (book-gallery--render-header)
         (if (null books)
-            (insert (propertize "  No books found." 'face '(:foreground "#6c7086")))
+            (insert (propertize "  No books found." 'face '(:foreground "#727169")))
           (dolist (book books)
             (book-gallery--render-entry book)))
         (setq-local truncate-lines t)
@@ -1140,12 +1140,12 @@ On clock-out, prompts for current page."
         (erase-buffer)
         (insert
          (propertize "yako's library keybindings\n\n" 'face '(:weight bold :height 1.2))
-         (propertize "Navigation\n" 'face '(:weight bold :foreground "#89b4fa"))
+         (propertize "Navigation\n" 'face '(:weight bold :foreground "#7E9CD8"))
          "  j/k        next/prev book\n"
          "  RET        open book\n"
          "  o          open in horizontal split\n"
          "  O          open in vertical split\n\n"
-         (propertize "Actions\n" 'face '(:weight bold :foreground "#a6e3a1"))
+         (propertize "Actions\n" 'face '(:weight bold :foreground "#98BB6C"))
          "  n          new book\n"
          "  I          new book from ISBN\n"
          "  i          fill metadata from ISBN\n"
@@ -1155,7 +1155,7 @@ On clock-out, prompts for current page."
          "  A          mark active\n"
          "  P          mark planned\n"
          "  1-5        set rating\n\n"
-         (propertize "View\n" 'face '(:weight bold :foreground "#cba6f7"))
+         (propertize "View\n" 'face '(:weight bold :foreground "#957FB8"))
          "  /          search by title\n"
          "  SPC m f s  filter by status\n"
          "  SPC m f t  filter by tag\n"
@@ -1165,7 +1165,7 @@ On clock-out, prompts for current page."
          "  SPC m s r  sort by rating\n"
          "  SPC m s s  sort by status\n"
          "  g r        refresh\n\n"
-         (propertize "  q  quit    ?  this help\n" 'face '(:foreground "#6c7086")))
+         (propertize "  q  quit    ?  this help\n" 'face '(:foreground "#727169")))
         (special-mode)
         (goto-char (point-min))))
     (pop-to-buffer buf)))

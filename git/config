@@ -1,5 +1,6 @@
 [include]
 	path = /Users/yako/dotfiles/git/catppuccin.gitconfig
+	path = /Users/yako/dotfiles/git/kanagawa-plum.gitconfig
 
 [user]
 	name = yakovlievv
@@ -13,8 +14,8 @@
 
 [delta]
 	navigate = true
-	features = catppuccin-mocha
-    syntax-theme = "Catppuccin Mocha"
+	features = kanagawa-plum
+    syntax-theme = "Kanagawa Plum"
 
 [merge]
 	conflictStyle = zdiff3

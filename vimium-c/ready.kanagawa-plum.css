@@ -1,0 +1,94 @@
+/* #ui */
+.HUD.D:after {
+  background: rgba(28, 23, 33, 0.85);
+  backdrop-filter: blur(8px);
+}
+
+.LH,
+.D > .LH {
+  background: #957fb8;
+  color: #1c1721;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 2px 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.LH > match,
+.D > .LH > match {
+  color: #e46876;
+  font-weight: bold;
+}
+
+/* #omni */
+body {
+  background: transparent;
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+}
+
+#bar {
+  background: rgba(20, 16, 24, 0.92);
+  border-bottom: 1px solid #38303f;
+  border-radius: 8px 8px 0 0;
+}
+
+#bar.empty {
+  border-radius: 8px;
+}
+
+#input {
+  background: transparent;
+  border: 0px solid #38303f;
+  color: #dcd7ba;
+  box-shadow: none;
+  border-radius: 6px;
+}
+
+#list {
+  background: rgba(20, 16, 24, 0.92);
+  border-radius: 0 0 8px 8px;
+}
+
+.item {
+  border-bottom: 1px solid rgba(56, 48, 63, 0.5);
+}
+
+.item:hover {
+  background: rgba(56, 48, 63, 0.7);
+  border-style: none;
+}
+
+.item.s {
+  background: rgba(77, 69, 84, 0.8);
+  border-style: none;
+}
+
+.top {
+  color: #dcd7ba;
+}
+
+a {
+  color: #7e9cd8;
+}
+
+match {
+  color: #957fb8;
+  font-weight: bold;
+}
+
+.title > match {
+  text-decoration: underline;
+}
+
+.label,
+.time {
+  color: #625e5a;
+}
+
+body::after {
+  border: 1px solid rgba(156, 171, 202, 0.15);
+  border-radius: 8px;
+}

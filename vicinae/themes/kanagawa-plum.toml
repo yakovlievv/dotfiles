@@ -1,0 +1,76 @@
+# Same palette as the Emacs and Telegram themes (vault note "kanagawa plum color scheme").
+[meta]
+name = "Kanagawa Plum"
+description = "Kanagawa wave colours on plum backgrounds"
+variant = "dark"
+inherits = "vicinae-dark"
+
+[colors.core]
+accent = "#957FB8"
+accent_foreground = "#1c1721"
+background = "#1c1721"
+foreground = "#DCD7BA"
+secondary_background = "#141018"
+border = "#38303f"
+
+[colors.main_window]
+border = "#38303f"
+footer = { background = "colors.core.secondary_background" }
+
+[colors.settings_window]
+border = "#38303f"
+
+[colors.accents]
+blue = "#7E9CD8"
+green = "#98BB6C"
+magenta = "#D27E99"
+orange = "#FFA066"
+red = "#E46876"
+yellow = "#E6C384"
+cyan = "#7AA89F"
+purple = "#957FB8"
+
+[colors.text]
+default = "colors.core.foreground"
+muted = "#C8C093"
+danger = "#E46876"
+success = "#98BB6C"
+placeholder = "#727169"
+selection = { background = "#55407a", foreground = "#DCD7BA" }
+
+[colors.text.links]
+default = "#7E9CD8"
+visited = "#957FB8"
+
+[colors.input]
+border = "#38303f"
+border_focus = "#957FB8"
+border_error = "#E46876"
+
+[colors.button.primary]
+background = "#38303f"
+foreground = "#DCD7BA"
+hover = { background = "#4d4554" }
+focus = { outline = "colors.core.accent" }
+
+[colors.list.item.hover]
+foreground = "#DCD7BA"
+secondary_foreground = "#C8C093"
+
+[colors.list.item.selection]
+background = "#38303f"
+foreground = "#DCD7BA"
+secondary_background = "#38303f"
+secondary_foreground = "#C8C093"
+
+[colors.grid.item]
+background = "#141018"
+hover = { outline = "#727169" }
+selection = { outline = "#957FB8" }
+
+[colors.scrollbars]
+background = "#4d4554"
+
+[colors.loading]
+bar = "#957FB8"
+spinner = "#DCD7BA"

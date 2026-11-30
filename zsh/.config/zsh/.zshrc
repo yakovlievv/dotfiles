@@ -95,8 +95,8 @@ _transient_prompt() {
     done
     local saved_prompt=$PROMPT
     local saved_rprompt=$RPROMPT
-    PROMPT='%(?.%F{#b4befe}❯%f.%F{#f38ba8}❯%f) '
-    RPROMPT='%F{#7f849c}%D{%H:%M:%S}%f'
+    PROMPT='%(?.%F{#9cabca}❯%f.%F{#e46876}❯%f) '
+    RPROMPT='%F{#727169}%D{%H:%M:%S}%f'
     zle .reset-prompt
     PROMPT=$saved_prompt
     RPROMPT=$saved_rprompt

@@ -51,12 +51,12 @@ export ZDOTDIR="$XDG_CONFIG_HOME/zsh"
 
 # ┌─ Fzf settings:
 export FZF_DEFAULT_OPTS=" \
---color=spinner:#F5E0DC,hl:#F38BA8 \
---color=fg:#CDD6F4,header:#F38BA8,info:#CBA6F7,pointer:#B4BEFE \
---color=marker:#B4BEFE,fg+:#CDD6F4,prompt:#CBA6F7,hl+:#F38BA8 \
---color=selected-bg:#45475A \
---color=border:#6C7086,label:#CDD6F4 \
---color=gutter:#181825,bg+:#1e1e2e \
+--color=spinner:#C8C093,hl:#E46876 \
+--color=fg:#DCD7BA,header:#E46876,info:#957FB8,pointer:#9CABCA \
+--color=marker:#9CABCA,fg+:#DCD7BA,prompt:#957FB8,hl+:#E46876 \
+--color=selected-bg:#4D4554 \
+--color=border:#625E5A,label:#DCD7BA \
+--color=gutter:#141018,bg+:#1C1721 \
 --pointer='❯' --marker='✓' \
 --height=40% --layout=reverse"
 

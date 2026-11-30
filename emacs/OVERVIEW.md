@@ -48,7 +48,7 @@ exec-path-from-shell.
 
 ## Appearance
 
-Catppuccin theme; JetBrainsMono Nerd Font Mono 16 (variable-pitch variant for prose).
+Catppuccin theme with Kanagawa text colours; JetBrainsMono Nerd Font Mono 16 (variable-pitch variant for prose).
 Frame geometry 127×36 at (72, 79) applied to both `initial-frame-alist` and
 `default-frame-alist` so later frames match. Visual line numbers, globally on.
 
