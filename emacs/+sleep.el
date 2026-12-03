@@ -79,6 +79,23 @@ Before `org-extend-today-until' it is still the day before."
              (if (< (decoded-time-hour dt) (+sleep--day-end-hour)) (1- abs) abs))))
     (format "%04d-%02d-%02d" (nth 2 d) (nth 0 d) (nth 1 d))))
 
+;;; The night a clock-in belongs to
+
+(defvar +sleep-late-bed-until 19
+  "Hour before which a clock-in is a sleep that ends the same calendar day.
+From this hour on it is tonight's sleep, ending tomorrow.")
+
+(defun +sleep-night-of-bed (time)
+  "The night (\"YYYY-MM-DD\", the org day) a clock-in at TIME belongs to.
+A night lives on the day I wake up (its copy sits in that day's note), so
+bed before `+sleep-late-bed-until' wakes the same calendar day: the night
+before it. `+sleep-night-of-time' (the 05:00 day rule) is for \"which
+day is it\", and files a 05:27 bed as the next night."
+  (let ((dt (decode-time time)))
+    (+sleep--add-days (format "%04d-%02d-%02d" (decoded-time-year dt)
+                              (decoded-time-month dt) (decoded-time-day dt))
+                      (if (< (decoded-time-hour dt) +sleep-late-bed-until) -1 0))))
+
 ;;; The default night
 
 (defun +sleep--source ()
@@ -575,7 +592,7 @@ unsaved changes (an earlier failed call)."
   "Clock in tonight's sleep, for the server. JSON
 {\"state\": \"in\"|\"already\", \"night\", \"id\", \"closed\": [{\"file\",
 \"heading\"}], \"files\"}. The night is NOW's (default the current time),
-05:00 rule. Its day is made when missing (asking nothing), and its copy
+the day I wake up (`+sleep-night-of-bed'). Its day is made when missing (asking nothing), and its copy
 too, even on a skipped night: clocking in means sleeping. Every open
 clock in the vault is closed at NOW first. `already' (nothing written,
 that night and copy returned) while any Sleep copy's clock is open, so a
@@ -583,7 +600,7 @@ second press after 05:00 doesn't split the night."
   (let* ((inhibit-interaction t)
          (+endgame--saved nil)
          (now (+sleep--now now))
-         (night (+sleep-night-of-time now))
+         (night (+sleep-night-of-bed now))
          (running (car (+sleep--open-sleep-clocks)))
          state copy closed)
     (if running

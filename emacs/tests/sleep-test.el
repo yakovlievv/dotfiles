@@ -62,6 +62,15 @@
     (should (equal (+sleep-night-of-time (+sleep-test--time "2031-01-08" "06:00")) "2031-01-08"))
     (should (equal (+sleep-night-of-time (+sleep-test--time "2031-03-01" "04:59")) "2031-02-28"))))
 
+(ert-deftest sleep-night-of-bed ()
+  "A bed before 19:00 wakes the same calendar day: the night before."
+  (let ((+sleep-late-bed-until 19))
+    (should (equal (+sleep-night-of-bed (+sleep-test--time "2026-11-29" "05:27")) "2026-11-28"))
+    (should (equal (+sleep-night-of-bed (+sleep-test--time "2026-11-30" "03:50")) "2026-11-29"))
+    (should (equal (+sleep-night-of-bed (+sleep-test--time "2026-11-29" "18:59")) "2026-11-28"))
+    (should (equal (+sleep-night-of-bed (+sleep-test--time "2026-11-29" "19:00")) "2026-11-29"))
+    (should (equal (+sleep-night-of-bed (+sleep-test--time "2026-12-01" "00:30")) "2026-11-30"))))
+
 (ert-deftest sleep-plan-into-day ()
   "Night 01-07's copy lives on 01-08, the day I wake up."
   (+sleep-test--with-vault
