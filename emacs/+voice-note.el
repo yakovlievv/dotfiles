@@ -1,7 +1,7 @@
 ;;; +voice-note.el --- Voice notes attached to org entries -*- lexical-binding: t; -*-
 
-;; Record a voice memo, attach it to the org entry at point, and
-;; optionally insert a whisper transcript underneath it.
+;; Record a voice memo or a round video "circle", attach it to the org
+;; entry at point, and optionally insert a whisper transcript underneath it.
 ;;
 ;; `voice-note-attach-file' is the shared last step: Emacs recordings and
 ;; the phone's voice notes and video circles (vault-api, through
@@ -70,6 +70,32 @@ the bytes into `.attach', which puts them under version control."
                  (const :tag "Move" mv))
   :group 'voice-note)
 
+(defcustom voice-note-circle-input-device "MacBook Air Camera:MacBook Air Microphone"
+  "AVFoundation \"VIDEO:AUDIO\" spec a circle records from."
+  :type 'string :group 'voice-note)
+
+;; shortcut: avfoundation only (mac), v4l2 + pulse when arch records circles too.
+(defcustom voice-note-circle-input-args
+  '("-pixel_format" "nv12" "-framerate" "30" "-video_size" "1280x720")
+  "Input options for the camera; it refuses yuv420p and odd sizes."
+  :type '(repeat string) :group 'voice-note)
+
+(defcustom voice-note-circle-ffmpeg-args
+  '("-t" "60" "-vf" "crop=ih:ih,scale=480:480"
+    "-c:v" "libx264" "-preset" "veryfast" "-tune" "zerolatency" "-crf" "28" "-pix_fmt" "yuv420p"
+    "-c:a" "aac" "-ac" "1" "-b:a" "64k")
+  "Encoding of a circle: the phone's format, a 480x480 square, 60 s at most."
+  :type '(repeat string) :group 'voice-note)
+
+(defcustom voice-note-circle-preview
+  '("ffplay" "-hide_banner" "-loglevel" "error" "-autoexit" "-fflags" "nobuffer"
+    "-vf" "scale=240:240,hflip" "-window_title" "circle" "-noborder" "-alwaysontop"
+    "-left" "40" "-top" "40" "-i" "-")
+  "Command that shows the camera while a circle records, reading it from stdin.
+The camera can't be opened twice, so ffmpeg sends the picture along through
+a pipe.  nil for no preview."
+  :type '(repeat string) :group 'voice-note)
+
 (defcustom voice-note-video-player
   (if (executable-find "mpv") '("mpv" "--really-quiet")
     (list (if (eq system-type 'darwin) "open" "xdg-open")))
@@ -136,6 +162,8 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
 (defvar voice-note--start-time nil)
 (defvar voice-note--timer nil)
 (defvar voice-note--play-process nil)
+(defvar voice-note--circle nil "The recording is a circle (stopped with q, not SIGINT).")
+(defvar voice-note--no-transcript nil "Attach the recording without transcribing it.")
 
 (defun voice-note-recording-p ()
   (process-live-p voice-note--process))
@@ -149,9 +177,7 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
                   'face 'error))))
 
 (defun voice-note--mode-line-setup ()
-  (unless (memq 'voice-note--mode-line-entry global-mode-string)
-    (setq global-mode-string
-          (append global-mode-string '((:eval (voice-note--mode-line))))))
+  (add-to-list 'global-mode-string '(:eval (voice-note--mode-line)) t)
   (setq voice-note--timer
         (run-with-timer 1 1 (lambda () (force-mode-line-update t)))))
 
@@ -170,26 +196,48 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
     (setq s (string-trim s "-+" "-+"))
     (if (> (length s) 40) (substring s 0 40) s)))
 
-(defun voice-note--new-file ()
+(defun voice-note--new-file (&optional circle)
   (let* ((dir (expand-file-name voice-note-directory))
          (slug (voice-note--slug (org-get-heading t t t t)))
+         (slug (if circle (if (string-empty-p slug) "circle" (concat "circle-" slug)) slug))
          (stamp (format-time-string "%Y%m%dT%H%M%S")))
     (make-directory dir t)
     (expand-file-name
      (concat stamp (unless (string-empty-p slug) (concat "--" slug))
-             "." voice-note-file-extension)
+             "." (if circle "mp4" voice-note-file-extension))
      dir)))
 
+(defun voice-note--circle-command (file)
+  "Shell pipeline: ffmpeg records FILE and feeds the preview.
+The tee's preview branch is onfail=ignore, so closing the preview window
+never stops the recording."
+  (let ((ffmpeg (append (list voice-note-ffmpeg-executable "-hide_banner" "-loglevel" "error"
+                              "-f" "avfoundation")
+                        voice-note-circle-input-args
+                        (list "-i" voice-note-circle-input-device)
+                        voice-note-circle-ffmpeg-args
+                        (if voice-note-circle-preview
+                            (list "-flags" "+global_header" "-map" "0:v" "-map" "0:a" "-f" "tee"
+                                  (format "[f=mp4:movflags=+faststart]%s|[f=nut:select=v:onfail=ignore]pipe:1"
+                                          file))
+                          (list "-movflags" "+faststart" "-y" file)))))
+    (concat (mapconcat #'shell-quote-argument ffmpeg " ")
+            (when voice-note-circle-preview
+              (concat " | " (mapconcat #'shell-quote-argument voice-note-circle-preview " "))))))
+
 ;;;###autoload
-(defun voice-note-start ()
-  "Start recording a voice note for the org entry at point."
+(defun voice-note-start (&optional circle no-transcript)
+  "Start recording a voice note (a video CIRCLE) for the org entry at point.
+NO-TRANSCRIPT: attach it without a whisper transcript."
   (interactive)
   (when (voice-note-recording-p)
     (user-error "Already recording"))
   (unless (derived-mode-p 'org-mode)
     (user-error "Not in an org buffer"))
   (unless (org-at-heading-p) (org-back-to-heading t))
-  (setq voice-note--file (voice-note--new-file)
+  (setq voice-note--file (voice-note--new-file circle)
+        voice-note--circle circle
+        voice-note--no-transcript no-transcript
         voice-note--marker (point-marker)
         voice-note--start-time (current-time))
   (setq voice-note--process
@@ -198,11 +246,14 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
          :buffer (get-buffer-create " *voice-note-record*")
          :connection-type 'pipe
          :noquery t
-         :command (append (list voice-note-ffmpeg-executable
-                                "-hide_banner" "-loglevel" "error" "-nostdin"
-                                "-f" voice-note-input-format "-i" voice-note-input-device)
-                          voice-note-ffmpeg-args
-                          (list "-y" voice-note--file))
+         :command (if circle
+                      (list shell-file-name shell-command-switch
+                            (voice-note--circle-command voice-note--file))
+                    (append (list voice-note-ffmpeg-executable
+                                  "-hide_banner" "-loglevel" "error" "-nostdin"
+                                  "-f" voice-note-input-format "-i" voice-note-input-device)
+                            voice-note-ffmpeg-args
+                            (list "-y" voice-note--file)))
          :sentinel #'voice-note--record-sentinel))
   (voice-note--mode-line-setup)
   (message "Recording — same binding again to stop"))
@@ -212,15 +263,53 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
   "Stop recording and attach the result."
   (interactive)
   (unless (voice-note-recording-p) (user-error "Not recording"))
-  ;; SIGINT rather than SIGKILL: ffmpeg needs to finalise the file.
-  (interrupt-process voice-note--process)
+  ;; ffmpeg needs to finalise the file: SIGINT, or for a circle q on its
+  ;; stdin (a SIGINT would end the shell before ffmpeg is done writing).
+  (if voice-note--circle
+      (process-send-string voice-note--process "q")
+    (interrupt-process voice-note--process))
   (message "Finishing recording..."))
 
 ;;;###autoload
-(defun voice-note-toggle ()
-  "Start recording, or stop and attach if already recording."
+(defun voice-note-toggle (&optional circle no-transcript)
+  "Start recording, or stop and attach if already recording.
+CIRCLE and NO-TRANSCRIPT as in `voice-note-start'."
   (interactive)
-  (if (voice-note-recording-p) (voice-note-stop) (voice-note-start)))
+  (if (voice-note-recording-p) (voice-note-stop) (voice-note-start circle no-transcript)))
+
+;;;###autoload
+(defun voice-note-toggle-circle ()
+  "Start recording a circle, or stop and attach if already recording."
+  (interactive)
+  (voice-note-toggle t))
+
+;;;###autoload
+(defun voice-note-toggle-no-transcript ()
+  "Like `voice-note-toggle', but the recording is never transcribed."
+  (interactive)
+  (voice-note-toggle nil t))
+
+;;;###autoload
+(defun voice-note-toggle-circle-no-transcript ()
+  "Like `voice-note-toggle-circle', but the recording is never transcribed."
+  (interactive)
+  (voice-note-toggle t t))
+
+;;;###autoload
+(defun voice-note-journal (&optional circle)
+  "A new journal entry (like `org-journal-new-entry') with a recording started
+under it: a voice note, or a CIRCLE.  While recording, stop instead."
+  (interactive)
+  (if (voice-note-recording-p)
+      (voice-note-stop)
+    (org-journal-new-entry nil)
+    (voice-note-start circle)))
+
+;;;###autoload
+(defun voice-note-journal-circle ()
+  "`voice-note-journal' with a circle."
+  (interactive)
+  (voice-note-journal t))
 
 ;;;###autoload
 (defun voice-note-cancel ()
@@ -252,12 +341,13 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
         (message "Voice note: buffer gone, recording kept at %s" file))
        (t
         (org-with-point-at marker
-          (voice-note-attach-file file))
+          (voice-note-attach-file file voice-note--no-transcript))
         (message "Attached %s" (file-name-nondirectory file)))))))
 
 ;;;###autoload
-(defun voice-note-attach-file (file)
+(defun voice-note-attach-file (file &optional no-transcript)
   "Attach FILE to the org entry at point, link it, and transcribe it.
+NO-TRANSCRIPT skips the transcript.
 The attachment uses `voice-note-attach-method'; an [[attachment:NAME]]
 line goes at the top of the entry's body.  Transcription (when
 `voice-note-transcribe') is queued and adds a Transcription child heading
@@ -279,7 +369,7 @@ when its turn is done.  Returns the attachment's name."
       (org-end-of-meta-data t)
       (unless (bolp) (insert "\n"))
       (insert "[[attachment:" name "]]\n"))
-    (when voice-note-transcribe
+    (when (and voice-note-transcribe (not no-transcript))
       (voice-note--transcribe file (point-marker)))
     name))
 
@@ -288,17 +378,35 @@ when its turn is done.  Returns the attachment's name."
 ;; One whisper at a time: a queue of (ORG-FILE . RECORDING) jobs. The
 ;; transcript goes in as a Transcription child of the heading that links
 ;; the recording, found by its [[attachment:NAME]] line when it's done (so
-;; edits, reverts and Syncthing in between don't matter). What still needs
-;; one is in the vault itself: a recording link with no Transcription
-;; under its heading. `voice-note-transcribe-pending' queues those; the
-;; vault-emacs daemon runs it at start and every hour, so a restart, a
-;; missing whisper or a file that hadn't synced yet only delays it.
+;; edits, reverts and Syncthing in between don't matter). On the mac the
+;; queue lives in memory: a recording whose Emacs dies mid-whisper gets its
+;; transcript by hand (SPC v t). The vault-emacs daemon, which files the
+;; phone's recordings, sets `voice-note-queue-file': the queue is written
+;; there on every change and `voice-note-resume-queue' carries on after a
+;; restart, the job that was running included.
+
+(defcustom voice-note-queue-file nil
+  "File the transcription queue is kept in across restarts, or nil for memory only."
+  :type '(choice (const nil) file) :group 'voice-note)
 
 (defvar voice-note--queue nil "Waiting jobs: (ORG-FILE . RECORDING), oldest first.")
 (defvar voice-note--busy nil "The job being transcribed, or nil.")
 
-(defconst voice-note--recording-re
-  "\\.\\(mp3\\|m4a\\|wav\\|flac\\|ogg\\|opus\\|mp4\\|mov\\|m4v\\|webm\\)\\'")
+(defun voice-note--save-queue ()
+  (when voice-note-queue-file
+    (make-directory (file-name-directory (expand-file-name voice-note-queue-file)) t)
+    (with-temp-file voice-note-queue-file
+      (prin1 (if voice-note--busy (cons voice-note--busy voice-note--queue) voice-note--queue)
+             (current-buffer)))))
+
+;;;###autoload
+(defun voice-note-resume-queue ()
+  "Queue the jobs `voice-note-queue-file' holds, and start transcribing."
+  (when (and voice-note-queue-file (file-exists-p voice-note-queue-file))
+    (dolist (job (with-temp-buffer
+                   (insert-file-contents voice-note-queue-file)
+                   (ignore-errors (read (current-buffer)))))
+      (voice-note--enqueue (car job) (cdr job)))))
 
 (defun voice-note--whisper-readable-p (file)
   (string-match-p "\\.\\(mp3\\|wav\\|flac\\|ogg\\)\\'" file))
@@ -313,7 +421,8 @@ when its turn is done.  Returns the attachment's name."
 (defun voice-note--enqueue (org file)
   (let ((job (cons (expand-file-name org) (expand-file-name file))))
     (unless (or (equal job voice-note--busy) (member job voice-note--queue))
-      (setq voice-note--queue (append voice-note--queue (list job))))
+      (setq voice-note--queue (append voice-note--queue (list job)))
+      (voice-note--save-queue))
     (voice-note--next)))
 
 (defun voice-note--next ()
@@ -326,6 +435,7 @@ when its turn is done.  Returns the attachment's name."
                           (when text
                             (voice-note--insert-transcript (car job) (file-name-nondirectory (cdr job)) text))
                           (setq voice-note--busy nil)
+                          (voice-note--save-queue)
                           (voice-note--next))))))
 
 (defun voice-note--text (file done)
@@ -445,34 +555,6 @@ background reaches the file without anyone saving it."
               (message "Transcript of %s added" name)))))
       (when (and clean (buffer-modified-p)) (save-buffer)))))
 
-(defun voice-note--pending-in (org)
-  "Recordings linked in ORG whose heading has no transcript, as files."
-  (let (out)
-    (with-current-buffer (voice-note--fresh-buffer org)
-      (save-excursion
-        (save-restriction
-          (widen)
-          (goto-char (point-min))
-          (while (re-search-forward "\\[\\[attachment:\\([^]\n]+\\)\\]" nil t)
-            (let ((name (match-string-no-properties 1)))
-              (when (and (string-match-p voice-note--recording-re name)
-                         (save-excursion (org-back-to-heading t) (not (voice-note--has-transcript-p))))
-                (let ((file (save-excursion (ignore-errors (org-attach-expand name)))))
-                  (when (and file (file-exists-p file)) (push file out)))))))))
-    (nreverse out)))
-
-;;;###autoload
-(defun voice-note-transcribe-pending (&optional files)
-  "Queue every recording in FILES (default: the journal) that has no transcript."
-  (interactive)
-  (dolist (org (or files (and (boundp 'org-journal-dir) (file-directory-p org-journal-dir)
-                              (directory-files-recursively org-journal-dir "\\.org\\'"))))
-    (when (with-temp-buffer (insert-file-contents org) (search-forward "[[attachment:" nil t))
-      (dolist (file (voice-note--pending-in org))
-        (voice-note--enqueue org file))))
-  (when (called-interactively-p 'interactive)
-    (message "Voice note: %d waiting for a transcript" (+ (length voice-note--queue) (if voice-note--busy 1 0)))))
-
 ;;;###autoload
 (defun voice-note-transcribe-attachment ()
   "Transcribe an existing audio attachment of the entry at point."
@@ -549,9 +631,17 @@ one, else ask."
 (map! :leader
       (:prefix ("v" . "voice note")
        :desc "Record / stop"        "v" #'voice-note-toggle
+       :desc "Circle / stop"        "o" #'voice-note-toggle-circle
+       :desc "Record, no transcript" "V" #'voice-note-toggle-no-transcript
+       :desc "Circle, no transcript" "O" #'voice-note-toggle-circle-no-transcript
        :desc "Play / stop"          "p" #'voice-note-play
        :desc "Cancel recording"     "c" #'voice-note-cancel
        :desc "Transcribe attachment" "t" #'voice-note-transcribe-attachment))
+
+;; A new journal entry with a recording under it, like the phone's journal bar.
+(map! :leader :prefix "j"
+      :desc "Voice note entry" "v" #'voice-note-journal
+      :desc "Circle entry"     "c" #'voice-note-journal-circle)
 
 (provide '+voice-note)
 ;;; +voice-note.el ends here
