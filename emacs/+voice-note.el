@@ -398,7 +398,23 @@ reaches the file without anyone saving it."
                        (string-match-p voice-note--video-re f)))
        (org-attach-file-list dir)))))
 
+(defun voice-note--link-at-point ()
+  "The recording an [[attachment:…]] link under the cursor names, if any."
+  (let ((ctx (org-element-context)))
+    (when (and (eq (org-element-type ctx) 'link)
+               (equal (org-element-property :type ctx) "attachment"))
+      (let ((file (org-attach-expand (org-element-property :path ctx))))
+        (and (string-match-p (concat "\\.\\(mp3\\|m4a\\|wav\\|flac\\|ogg\\|opus\\)\\'\\|" voice-note--video-re)
+                             file)
+             file)))))
+
 (defun voice-note--pick-attachment ()
+  "The recording to play: the link under the cursor, else the entry's only
+one, else ask."
+  (or (voice-note--link-at-point)
+      (voice-note--pick-from-entry)))
+
+(defun voice-note--pick-from-entry ()
   (let* ((dir (or (org-attach-dir) (user-error "No attachments here")))
          (files (or (voice-note--audio-attachments)
                     (user-error "No recording attached to this entry"))))
