@@ -3,9 +3,15 @@
 ;; Record a voice memo, attach it to the org entry at point, and
 ;; optionally insert a whisper transcript underneath it.
 ;;
+;; `voice-note-attach-file' is the shared last step: Emacs recordings and
+;; the phone's voice notes and video circles (vault-api, through
+;; `vault-agenda-journal-media') all go through it, so they look the same:
+;; an attachment, an [[attachment:FILE]] link under the heading, and a
+;; Transcript child heading once whisper is done.
+;;
 ;; The recording is written straight to `voice-note-directory' (a folder
 ;; kept outside the vault's git history and symlinked in, the same way
-;; `material' is) and attached with the `lnk' method, so org-attach sees
+;; `material' is) and attached with the `lns' method, so org-attach sees
 ;; a symlink while the audio itself never enters the repo.
 
 (require 'org)
@@ -53,15 +59,22 @@ nothing has to be converted before transcription."
   "Extension matching `voice-note-ffmpeg-args'."
   :type 'string :group 'voice-note)
 
-(defcustom voice-note-attach-method 'lnk
+(defcustom voice-note-attach-method 'lns
   "Method passed to `org-attach-attach'.
-`lnk' symlinks the recording into the attachment directory and leaves
+`lns' symlinks the recording into the attachment directory and leaves
 the audio itself in `voice-note-directory'.  `cp' or `mv' copy or move
 the bytes into `.attach', which puts them under version control."
-  :type '(choice (const :tag "Symlink" lnk)
+  :type '(choice (const :tag "Symlink" lns)
                  (const :tag "Copy" cp)
                  (const :tag "Move" mv))
   :group 'voice-note)
+
+(defcustom voice-note-video-player
+  (if (executable-find "mpv") '("mpv" "--really-quiet")
+    (list (if (eq system-type 'darwin) "open" "xdg-open")))
+  "Command (and arguments) that plays a video attachment (a phone circle).
+The file is appended."
+  :type '(repeat string) :group 'voice-note)
 
 (defcustom voice-note-minimum-size 2000
   "Recordings smaller than this many bytes are treated as misfires."
@@ -238,14 +251,74 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
         (message "Voice note: buffer gone, recording kept at %s" file))
        (t
         (org-with-point-at marker
-          (org-attach-attach file nil voice-note-attach-method))
-        (message "Attached %s" (file-name-nondirectory file))
-        (when voice-note-transcribe
-          (voice-note--transcribe file marker)))))))
+          (voice-note-attach-file file))
+        (message "Attached %s" (file-name-nondirectory file)))))))
+
+;;;###autoload
+(defun voice-note-attach-file (file)
+  "Attach FILE to the org entry at point, link it, and transcribe it.
+The attachment uses `voice-note-attach-method'; an [[attachment:NAME]]
+line goes at the top of the entry's body.  Transcription (when
+`voice-note-transcribe') runs in the background and adds a Transcript
+child heading later.  Returns the attachment's name."
+  (org-back-to-heading t)
+  (let* ((name (file-name-nondirectory file))
+         (file (expand-file-name file))
+         (dir (org-attach-dir 'get-create))
+         ;; A relative symlink (../../../audio/NAME): org's `lns' would write
+         ;; this machine's absolute path, which breaks on the others once
+         ;; Syncthing and git carry `.attach' over.
+         (default-directory (file-name-as-directory dir)))
+    (org-attach-attach (if (eq voice-note-attach-method 'lns)
+                           (file-relative-name file dir)
+                         file)
+                       nil voice-note-attach-method)
+    (save-excursion
+      (org-back-to-heading t)
+      (org-end-of-meta-data t)
+      (unless (bolp) (insert "\n"))
+      (insert "[[attachment:" name "]]\n"))
+    (when voice-note-transcribe
+      (voice-note--transcribe file (point-marker)))
+    name))
 
 ;;; Transcription
 
+(defun voice-note--whisper-readable-p (file)
+  (string-match-p "\\.\\(mp3\\|wav\\|flac\\|ogg\\)\\'" file))
+
 (defun voice-note--transcribe (file marker)
+  "Transcribe FILE and put the transcript under MARKER's heading.
+whisper.cpp can't read m4a or mp4 (the phone's formats), so ffmpeg pulls
+the audio out to a temporary wav first."
+  (if (voice-note--whisper-readable-p file)
+      (voice-note--whisper file marker)
+    (if (not (executable-find voice-note-ffmpeg-executable))
+        (message "Voice note: %s not found; attached without transcript"
+                 voice-note-ffmpeg-executable)
+      (let ((wav (make-temp-file "voice-note-" nil ".wav")))
+        (make-process
+         :name "voice-note-extract"
+         :buffer (get-buffer-create " *voice-note-extract*")
+         :noquery t
+         :command (list voice-note-ffmpeg-executable "-hide_banner" "-loglevel" "error"
+                        "-nostdin" "-y" "-i" (expand-file-name file)
+                        "-vn" "-ac" "1" "-ar" "16000" wav)
+         :sentinel
+         (lambda (p _event)
+           (unless (process-live-p p)
+             (if (and (zerop (process-exit-status p))
+                      (> (file-attribute-size (file-attributes wav)) 0))
+                 (voice-note--whisper wav marker wav)
+               (when (file-exists-p wav) (delete-file wav))
+               (message "Voice note: couldn't extract audio from %s"
+                        (file-name-nondirectory file))))))))))
+
+(defun voice-note--whisper (file marker &optional cleanup)
+  "Run whisper on FILE, insert the transcript at MARKER, then delete CLEANUP."
+  (unless (and (executable-find voice-note-whisper-executable)
+               (file-exists-p voice-note-whisper-model))
+    (when (and cleanup (file-exists-p cleanup)) (delete-file cleanup)))
   (cond
    ((not (executable-find voice-note-whisper-executable))
     (message "Voice note: %s not found; attached without transcript"
@@ -268,6 +341,7 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
        :sentinel
        (lambda (_p event)
          (unless (string-match-p "\\`\\(run\\|open\\)" event)
+           (when (and cleanup (file-exists-p cleanup)) (delete-file cleanup))
            (let ((txt (concat base ".txt")))
              (if (not (file-exists-p txt))
                  (message "Voice note: transcription failed (see ' *voice-note-whisper*')")
@@ -288,15 +362,22 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
                 " "))))
 
 (defun voice-note--insert-transcript (marker text)
+  "Add TEXT as a Transcript child of MARKER's heading.
+A buffer that had no unsaved changes is saved afterwards, so a transcript
+that arrives later (the phone's uploads, made in the vault-emacs daemon)
+reaches the file without anyone saving it."
   (if (not (buffer-live-p (marker-buffer marker)))
       (message "Voice note: buffer gone, transcript dropped")
-    (org-with-point-at marker
-      (org-back-to-heading t)
-      (let ((level (org-current-level)))
-        (org-end-of-subtree t t)
-        (unless (bolp) (insert "\n"))
-        (insert (make-string (1+ level) ?*) " " voice-note-transcript-heading "\n"
-                text "\n")))))
+    (with-current-buffer (marker-buffer marker)
+      (let ((clean (not (buffer-modified-p))))
+        (org-with-point-at marker
+          (org-back-to-heading t)
+          (let ((level (org-current-level)))
+            (org-end-of-subtree t t)
+            (unless (bolp) (insert "\n"))
+            (insert (make-string (1+ level) ?*) " " voice-note-transcript-heading "\n"
+                    text "\n")))
+        (when (and clean buffer-file-name) (save-buffer))))))
 
 ;;;###autoload
 (defun voice-note-transcribe-attachment ()
@@ -306,17 +387,21 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
 
 ;;; Playback
 
+(defconst voice-note--video-re "\\.\\(mp4\\|mov\\|m4v\\|webm\\)\\'")
+
 (defun voice-note--audio-attachments ()
+  "The entry's recordings: voice notes and video circles."
   (let ((dir (org-attach-dir)))
     (when dir
       (cl-remove-if-not
-       (lambda (f) (string-match-p "\\.\\(mp3\\|m4a\\|wav\\|flac\\|ogg\\|opus\\)\\'" f))
+       (lambda (f) (or (string-match-p "\\.\\(mp3\\|m4a\\|wav\\|flac\\|ogg\\|opus\\)\\'" f)
+                       (string-match-p voice-note--video-re f)))
        (org-attach-file-list dir)))))
 
 (defun voice-note--pick-attachment ()
   (let* ((dir (or (org-attach-dir) (user-error "No attachments here")))
          (files (or (voice-note--audio-attachments)
-                    (user-error "No audio attached to this entry"))))
+                    (user-error "No recording attached to this entry"))))
     (expand-file-name
      (if (cdr files) (completing-read "Play: " files nil t) (car files))
      dir)))
@@ -335,12 +420,14 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
              :name "voice-note-play"
              :buffer (get-buffer-create " *voice-note-play*")
              :noquery t
-             :command (append (list voice-note-player-executable)
-                              (mapcar (lambda (a)
-                                        (format a (number-to-string
-                                                   voice-note-playback-rate)))
-                                      voice-note-player-args)
-                              (list file))))
+             :command (if (string-match-p voice-note--video-re file)
+                          (append voice-note-video-player (list file))
+                        (append (list voice-note-player-executable)
+                                (mapcar (lambda (a)
+                                          (format a (number-to-string
+                                                     voice-note-playback-rate)))
+                                        voice-note-player-args)
+                                (list file)))))
       (message "Playing %s%s" (file-name-nondirectory file)
                (if (= voice-note-playback-rate 1.0) ""
                  (format " at %sx" voice-note-playback-rate))))))
