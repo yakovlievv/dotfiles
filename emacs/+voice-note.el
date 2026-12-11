@@ -7,7 +7,8 @@
 ;; the phone's voice notes and video circles (vault-api, through
 ;; `vault-agenda-journal-media') all go through it, so they look the same:
 ;; an attachment, an [[attachment:FILE]] link under the heading, and a
-;; Transcript child heading once whisper is done.
+;; Transcription child heading once whisper is done (one at a time, see
+;; Transcription below).
 ;;
 ;; The recording is written straight to `voice-note-directory' (a folder
 ;; kept outside the vault's git history and symlinked in, the same way
@@ -105,7 +106,7 @@ separately from https://huggingface.co/ggerganov/whisper.cpp."
   "Additional arguments for whisper-cli."
   :type '(repeat string) :group 'voice-note)
 
-(defcustom voice-note-transcript-heading "Transcript"
+(defcustom voice-note-transcript-heading "Transcription"
   "Heading text for the inserted transcript."
   :type 'string :group 'voice-note)
 
@@ -259,8 +260,8 @@ Captured when recording *starts*, so wandering off mid-thought is safe.")
   "Attach FILE to the org entry at point, link it, and transcribe it.
 The attachment uses `voice-note-attach-method'; an [[attachment:NAME]]
 line goes at the top of the entry's body.  Transcription (when
-`voice-note-transcribe') runs in the background and adds a Transcript
-child heading later.  Returns the attachment's name."
+`voice-note-transcribe') is queued and adds a Transcription child heading
+when its turn is done.  Returns the attachment's name."
   (org-back-to-heading t)
   (let* ((name (file-name-nondirectory file))
          (file (expand-file-name file))
@@ -283,75 +284,115 @@ child heading later.  Returns the attachment's name."
     name))
 
 ;;; Transcription
+;;
+;; One whisper at a time: a queue of (ORG-FILE . RECORDING) jobs. The
+;; transcript goes in as a Transcription child of the heading that links
+;; the recording, found by its [[attachment:NAME]] line when it's done (so
+;; edits, reverts and Syncthing in between don't matter). What still needs
+;; one is in the vault itself: a recording link with no Transcription
+;; under its heading. `voice-note-transcribe-pending' queues those; the
+;; vault-emacs daemon runs it at start and every hour, so a restart, a
+;; missing whisper or a file that hadn't synced yet only delays it.
+
+(defvar voice-note--queue nil "Waiting jobs: (ORG-FILE . RECORDING), oldest first.")
+(defvar voice-note--busy nil "The job being transcribed, or nil.")
+
+(defconst voice-note--recording-re
+  "\\.\\(mp3\\|m4a\\|wav\\|flac\\|ogg\\|opus\\|mp4\\|mov\\|m4v\\|webm\\)\\'")
 
 (defun voice-note--whisper-readable-p (file)
   (string-match-p "\\.\\(mp3\\|wav\\|flac\\|ogg\\)\\'" file))
 
 (defun voice-note--transcribe (file marker)
-  "Transcribe FILE and put the transcript under MARKER's heading.
+  "Queue FILE for a transcript under the heading at MARKER that links it."
+  (let ((org (buffer-file-name (marker-buffer marker))))
+    (if org
+        (voice-note--enqueue org file)
+      (message "Voice note: not in a file, no transcript"))))
+
+(defun voice-note--enqueue (org file)
+  (let ((job (cons (expand-file-name org) (expand-file-name file))))
+    (unless (or (equal job voice-note--busy) (member job voice-note--queue))
+      (setq voice-note--queue (append voice-note--queue (list job))))
+    (voice-note--next)))
+
+(defun voice-note--next ()
+  "Start the next job, unless one is running."
+  (when (and (not voice-note--busy) voice-note--queue)
+    (let ((job (pop voice-note--queue)))
+      (setq voice-note--busy job)
+      (voice-note--text (cdr job)
+                        (lambda (text)
+                          (when text
+                            (voice-note--insert-transcript (car job) (file-name-nondirectory (cdr job)) text))
+                          (setq voice-note--busy nil)
+                          (voice-note--next))))))
+
+(defun voice-note--text (file done)
+  "Call DONE with FILE's transcript, or nil when it can't be had.
 whisper.cpp can't read m4a or mp4 (the phone's formats), so ffmpeg pulls
 the audio out to a temporary wav first."
-  (if (voice-note--whisper-readable-p file)
-      (voice-note--whisper file marker)
-    (if (not (executable-find voice-note-ffmpeg-executable))
-        (message "Voice note: %s not found; attached without transcript"
-                 voice-note-ffmpeg-executable)
-      (let ((wav (make-temp-file "voice-note-" nil ".wav")))
+  (cond
+   ((not (file-exists-p file))
+    (message "Voice note: %s isn't here (yet)" (file-name-nondirectory file))
+    (funcall done nil))
+   ((voice-note--whisper-readable-p file) (voice-note--whisper file nil done))
+   ((not (executable-find voice-note-ffmpeg-executable))
+    (message "Voice note: %s not found; no transcript" voice-note-ffmpeg-executable)
+    (funcall done nil))
+   (t
+    (let ((wav (make-temp-file "voice-note-" nil ".wav")))
+      (make-process
+       :name "voice-note-extract"
+       :buffer (get-buffer-create " *voice-note-extract*")
+       :noquery t
+       :command (list voice-note-ffmpeg-executable "-hide_banner" "-loglevel" "error"
+                      "-nostdin" "-y" "-i" file "-vn" "-ac" "1" "-ar" "16000" wav)
+       :sentinel
+       (lambda (p _event)
+         (unless (process-live-p p)
+           (if (and (zerop (process-exit-status p))
+                    (> (file-attribute-size (file-attributes wav)) 0))
+               (voice-note--whisper wav wav done)
+             (when (file-exists-p wav) (delete-file wav))
+             (message "Voice note: couldn't extract audio from %s" (file-name-nondirectory file))
+             (funcall done nil)))))))))
+
+(defun voice-note--whisper (file cleanup done)
+  "Run whisper on FILE, call DONE with the text (or nil), then delete CLEANUP."
+  (let ((finish (lambda (text)
+                  (when (and cleanup (file-exists-p cleanup)) (delete-file cleanup))
+                  (funcall done text))))
+    (cond
+     ((not (executable-find voice-note-whisper-executable))
+      (message "Voice note: %s not found; no transcript" voice-note-whisper-executable)
+      (funcall finish nil))
+     ((not (file-exists-p voice-note-whisper-model))
+      (message "Voice note: whisper model missing at %s" voice-note-whisper-model)
+      (funcall finish nil))
+     (t
+      (let ((base (make-temp-file "voice-note-")))
+        (message "Transcribing %s..." (file-name-nondirectory file))
         (make-process
-         :name "voice-note-extract"
-         :buffer (get-buffer-create " *voice-note-extract*")
+         :name "voice-note-whisper"
+         :buffer (get-buffer-create " *voice-note-whisper*")
          :noquery t
-         :command (list voice-note-ffmpeg-executable "-hide_banner" "-loglevel" "error"
-                        "-nostdin" "-y" "-i" (expand-file-name file)
-                        "-vn" "-ac" "1" "-ar" "16000" wav)
+         :command (append (list voice-note-whisper-executable
+                                "-m" (expand-file-name voice-note-whisper-model)
+                                "-f" (expand-file-name file)
+                                "-l" voice-note-whisper-language
+                                "-np" "-nt" "-otxt" "-of" base)
+                          voice-note-whisper-extra-args)
          :sentinel
          (lambda (p _event)
            (unless (process-live-p p)
-             (if (and (zerop (process-exit-status p))
-                      (> (file-attribute-size (file-attributes wav)) 0))
-                 (voice-note--whisper wav marker wav)
-               (when (file-exists-p wav) (delete-file wav))
-               (message "Voice note: couldn't extract audio from %s"
-                        (file-name-nondirectory file))))))))))
-
-(defun voice-note--whisper (file marker &optional cleanup)
-  "Run whisper on FILE, insert the transcript at MARKER, then delete CLEANUP."
-  (unless (and (executable-find voice-note-whisper-executable)
-               (file-exists-p voice-note-whisper-model))
-    (when (and cleanup (file-exists-p cleanup)) (delete-file cleanup)))
-  (cond
-   ((not (executable-find voice-note-whisper-executable))
-    (message "Voice note: %s not found; attached without transcript"
-             voice-note-whisper-executable))
-   ((not (file-exists-p voice-note-whisper-model))
-    (message "Voice note: whisper model missing at %s" voice-note-whisper-model))
-   (t
-    (let ((base (make-temp-file "voice-note-")))
-      (message "Transcribing %s..." (file-name-nondirectory file))
-      (make-process
-       :name "voice-note-whisper"
-       :buffer (get-buffer-create " *voice-note-whisper*")
-       :noquery t
-       :command (append (list voice-note-whisper-executable
-                              "-m" (expand-file-name voice-note-whisper-model)
-                              "-f" (expand-file-name file)
-                              "-l" voice-note-whisper-language
-                              "-np" "-nt" "-otxt" "-of" base)
-                        voice-note-whisper-extra-args)
-       :sentinel
-       (lambda (_p event)
-         (unless (string-match-p "\\`\\(run\\|open\\)" event)
-           (when (and cleanup (file-exists-p cleanup)) (delete-file cleanup))
-           (let ((txt (concat base ".txt")))
-             (if (not (file-exists-p txt))
-                 (message "Voice note: transcription failed (see ' *voice-note-whisper*')")
-               (let ((text (voice-note--read-transcript txt)))
-                 (delete-file txt)
-                 (if (string-empty-p text)
-                     (message "Voice note: transcript came back empty")
-                   (voice-note--insert-transcript marker text)
-                   (message "Transcript inserted")))))
-           (when (file-exists-p base) (delete-file base)))))))))
+             (let* ((txt (concat base ".txt"))
+                    (text (and (file-exists-p txt) (voice-note--read-transcript txt))))
+               (when (file-exists-p txt) (delete-file txt))
+               (when (file-exists-p base) (delete-file base))
+               (cond ((null text) (message "Voice note: transcription failed (see ' *voice-note-whisper*')"))
+                     ((string-empty-p text) (message "Voice note: transcript came back empty")))
+               (funcall finish (and text (not (string-empty-p text)) text)))))))))))
 
 (defun voice-note--read-transcript (txt)
   (with-temp-buffer
@@ -361,23 +402,76 @@ the audio out to a temporary wav first."
                 (split-string (buffer-string) "\n" t "[ \t]+")
                 " "))))
 
-(defun voice-note--insert-transcript (marker text)
-  "Add TEXT as a Transcript child of MARKER's heading.
-A buffer that had no unsaved changes is saved afterwards, so a transcript
-that arrives later (the phone's uploads, made in the vault-emacs daemon)
-reaches the file without anyone saving it."
-  (if (not (buffer-live-p (marker-buffer marker)))
-      (message "Voice note: buffer gone, transcript dropped")
-    (with-current-buffer (marker-buffer marker)
-      (let ((clean (not (buffer-modified-p))))
-        (org-with-point-at marker
-          (org-back-to-heading t)
-          (let ((level (org-current-level)))
-            (org-end-of-subtree t t)
-            (unless (bolp) (insert "\n"))
-            (insert (make-string (1+ level) ?*) " " voice-note-transcript-heading "\n"
-                    text "\n")))
-        (when (and clean buffer-file-name) (save-buffer))))))
+(defun voice-note--has-transcript-p ()
+  "The heading at point already has a transcript child."
+  (let ((level (org-current-level)))
+    (save-excursion
+      (let ((end (save-excursion (org-end-of-subtree t t) (point))))
+        (re-search-forward (format "^\\*\\{%d\\} %s[ \t]*$" (1+ level)
+                                   (regexp-quote voice-note-transcript-heading))
+                           end t)))))
+
+(defun voice-note--fresh-buffer (org)
+  "ORG's buffer, re-read from disk when the file changed under it (Syncthing,
+another machine) and it has nothing unsaved, so a save never loses those edits.
+Never asks: `find-file-noselect' on a changed file would, and nobody answers
+in the vault-emacs daemon."
+  (let ((buf (or (get-file-buffer org) (find-file-noselect org))))
+    (with-current-buffer buf
+      (when (and (not (buffer-modified-p)) (not (verify-visited-file-modtime buf)))
+        (revert-buffer t t t)))
+    buf))
+
+(defun voice-note--insert-transcript (org name text)
+  "Add TEXT as a Transcription child of the heading in ORG that links NAME.
+Nothing when that heading is gone or already has one. A buffer that had
+no unsaved changes is saved afterwards, so a transcript made in the
+background reaches the file without anyone saving it."
+  (with-current-buffer (voice-note--fresh-buffer org)
+    (let ((clean (not (buffer-modified-p))))
+      (save-excursion
+        (save-restriction
+          (widen)
+          (goto-char (point-min))
+          (if (not (search-forward (concat "[[attachment:" name "]") nil t))
+              (message "Voice note: no link to %s left in %s, transcript dropped" name org)
+            (org-back-to-heading t)
+            (unless (voice-note--has-transcript-p)
+              (let ((level (org-current-level)))
+                (org-end-of-subtree t t)
+                (unless (bolp) (insert "\n"))
+                (insert (make-string (1+ level) ?*) " " voice-note-transcript-heading "\n"
+                        text "\n"))
+              (message "Transcript of %s added" name)))))
+      (when (and clean (buffer-modified-p)) (save-buffer)))))
+
+(defun voice-note--pending-in (org)
+  "Recordings linked in ORG whose heading has no transcript, as files."
+  (let (out)
+    (with-current-buffer (voice-note--fresh-buffer org)
+      (save-excursion
+        (save-restriction
+          (widen)
+          (goto-char (point-min))
+          (while (re-search-forward "\\[\\[attachment:\\([^]\n]+\\)\\]" nil t)
+            (let ((name (match-string-no-properties 1)))
+              (when (and (string-match-p voice-note--recording-re name)
+                         (save-excursion (org-back-to-heading t) (not (voice-note--has-transcript-p))))
+                (let ((file (save-excursion (ignore-errors (org-attach-expand name)))))
+                  (when (and file (file-exists-p file)) (push file out)))))))))
+    (nreverse out)))
+
+;;;###autoload
+(defun voice-note-transcribe-pending (&optional files)
+  "Queue every recording in FILES (default: the journal) that has no transcript."
+  (interactive)
+  (dolist (org (or files (and (boundp 'org-journal-dir) (file-directory-p org-journal-dir)
+                              (directory-files-recursively org-journal-dir "\\.org\\'"))))
+    (when (with-temp-buffer (insert-file-contents org) (search-forward "[[attachment:" nil t))
+      (dolist (file (voice-note--pending-in org))
+        (voice-note--enqueue org file))))
+  (when (called-interactively-p 'interactive)
+    (message "Voice note: %d waiting for a transcript" (+ (length voice-note--queue) (if voice-note--busy 1 0)))))
 
 ;;;###autoload
 (defun voice-note-transcribe-attachment ()

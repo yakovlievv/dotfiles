@@ -6,6 +6,7 @@
 (require 'org)
 (require 'org-attach)
 (defmacro map! (&rest _) nil)           ; Doom's keybinding macro
+(defvar org-journal-dir)                ; org-journal itself isn't loaded here
 (load (expand-file-name "../+voice-note.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
@@ -37,18 +38,64 @@
       (kill-buffer))
     (delete-directory root t)))
 
-(ert-deftest voice-note-transcript-saves-a-clean-buffer ()
-  (let* ((note (make-temp-file "vn-test-" nil ".org" "* Day\n** 14:32\nbody\n** 15:00\n")))
+(ert-deftest voice-note-transcript-goes-under-the-linking-heading-once ()
+  (let* ((note (make-temp-file "vn-test-" nil ".org"
+                               "* Day\n** 14:32\n[[attachment:a.m4a]]\nbody\n** 15:00\n")))
+    (voice-note--insert-transcript note "a.m4a" "hello there")
+    (voice-note--insert-transcript note "a.m4a" "again")   ; already has one: nothing
+    (voice-note--insert-transcript note "gone.m4a" "x")    ; no such link: nothing
     (with-current-buffer (find-file-noselect note)
-      (goto-char (point-min))
-      (re-search-forward "^\\*\\* 14:32")
-      (voice-note--insert-transcript (point-marker) "hello there")
-      (should-not (buffer-modified-p))
+      (should-not (buffer-modified-p))                     ; saved: it was clean
+      (should (equal (buffer-string)
+                     "* Day\n** 14:32\n[[attachment:a.m4a]]\nbody\n*** Transcription\nhello there\n** 15:00\n"))
       (kill-buffer))
-    (with-temp-buffer
-      (insert-file-contents note)
-      (should (string-match-p "\\*\\* 14:32\nbody\n\\*\\*\\* Transcript\nhello there\n\\*\\* 15:00" (buffer-string))))
     (delete-file note)))
+
+(defun voice-note-test--fake-whisper (dir)
+  "A whisper-cli that writes the input's name as the transcript, slowly enough to queue."
+  (let ((bin (expand-file-name "whisper-cli" dir)))
+    (with-temp-file bin
+      (insert "#!/bin/sh\nwhile [ $# -gt 0 ]; do case $1 in -f) f=$2; shift;; -of) o=$2; shift;; esac; shift; done\n"
+              "sleep 0.2; basename \"$f\" > \"$o.txt\"\n"))
+    (set-file-modes bin #o755)
+    bin))
+
+(ert-deftest voice-note-pending-recordings-are-transcribed-one-at-a-time ()
+  (let* ((root (make-temp-file "vn-test-" t))
+         (org-journal-dir (file-name-as-directory (expand-file-name "journal" root)))
+         (org-attach-id-dir (expand-file-name ".attach/" root))
+         (org-id-locations-file (expand-file-name ".orgids" root))
+         (voice-note-transcribe nil)
+         (voice-note-whisper-executable (voice-note-test--fake-whisper root))
+         (voice-note-whisper-model (make-temp-file "model"))
+         (voice-note--queue nil) (voice-note--busy nil)
+         (note (expand-file-name "week.org" org-journal-dir))
+         (most 0))
+    (make-directory org-journal-dir)
+    (dolist (n '("a" "b"))
+      (with-temp-file (expand-file-name (concat n ".mp3") root) (insert n)))
+    (with-current-buffer (find-file-noselect note)
+      (insert "* Day\n** 10:00\n** 11:00\n")
+      (org-mode)
+      (dolist (n '("a" "b"))
+        (goto-char (point-min))
+        (re-search-forward (if (equal n "a") "^\\*\\* 10:00" "^\\*\\* 11:00"))
+        (voice-note-attach-file (expand-file-name (concat n ".mp3") root)))
+      (save-buffer))
+    (voice-note-transcribe-pending)
+    (voice-note-transcribe-pending)                         ; queued already: no doubles
+    (while (or voice-note--busy voice-note--queue)
+      (setq most (max most (length (seq-filter (lambda (p) (string-prefix-p "voice-note-whisper" (process-name p)))
+                                               (process-list)))))
+      (accept-process-output nil 0.05))
+    (should (= most 1))
+    (with-current-buffer (find-file-noselect note)
+      (revert-buffer t t)
+      (should (string-match-p "\\*\\* 10:00[^*]*\\[\\[attachment:a.mp3\\]\\]\n\\*\\*\\* Transcription\na.mp3\n\\*\\* 11:00[^*]*\\[\\[attachment:b.mp3\\]\\]\n\\*\\*\\* Transcription\nb.mp3\n"
+                              (buffer-string)))
+      (kill-buffer))
+    (should-not (voice-note--pending-in note))
+    (delete-directory root t)))
 
 (ert-deftest voice-note-video-is-recognised ()
   (should (string-match-p voice-note--video-re "x.mp4"))
@@ -81,3 +128,15 @@
       (set-buffer-modified-p nil)
       (kill-buffer))
     (delete-directory root t)))
+
+(ert-deftest voice-note-transcript-never-overwrites-a-newer-file ()
+  (let ((note (make-temp-file "vn-test-" nil ".org" "* Day\n** 14:32\n[[attachment:a.m4a]]\n")))
+    (find-file-noselect note)                        ; the daemon has it open
+    (sleep-for 1.1)                                  ; a different mtime
+    (with-temp-file note (insert "* Day\n** 14:32\n[[attachment:a.m4a]]\nwritten on the mac\n"))
+    (voice-note--insert-transcript note "a.m4a" "hello")
+    (with-temp-buffer
+      (insert-file-contents note)
+      (should (string-match-p "written on the mac\n\\*\\*\\* Transcription\nhello\n" (buffer-string))))
+    (kill-buffer (get-file-buffer note))
+    (delete-file note)))
