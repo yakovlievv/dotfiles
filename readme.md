@@ -8,6 +8,10 @@ ln -s ~/dotfiles/bin ~/bin
 
 Claude Code setup: see `claude/README.md`.
 
+## Kanagawa Plum
+
+Emacs is the reference for the palette and is ahead of the other apps: its violet is `#C08EE1` (stock Kanagawa oniViolet is `#957FB8`) and its blue `#83A3E2` (crystalBlue `#7E9CD8`). Every other app below still uses the stock values.
+
 ## Telegram / AyuGram theme
 
 `telegram/kanagawa-plum.tdesktop-theme` matches the Emacs colours (plum backgrounds, Kanagawa text). It is Catppuccin Mocha from `catppuccin/telegram` with the palette swapped; rebuild with `python3 telegram/build.py <catppuccin src/mocha/desktop file>`. To install, send the file to Saved Messages, click it and apply.

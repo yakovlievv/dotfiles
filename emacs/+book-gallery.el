@@ -381,7 +381,7 @@ Set GOOGLE_BOOKS_API_KEY in the .env file next to this file."
 (defun book-gallery--status-face (status)
   (pcase status
     ("active"   '(:foreground "#231d2a" :background "#98BB6C" :weight bold))
-    ("finished" '(:foreground "#231d2a" :background "#7E9CD8" :weight bold))
+    ("finished" '(:foreground "#231d2a" :background "#83A3E2" :weight bold))
     ("planned"  '(:foreground "#231d2a" :background "#E6C384" :weight bold))
     (_          '(:foreground "#231d2a" :background "#727169" :weight bold))))
 
@@ -398,7 +398,7 @@ Set GOOGLE_BOOKS_API_KEY in the .env file next to this file."
          (empty (- bar-width filled))
          (bar-color (pcase status
                       ("active"   "#98BB6C")
-                      ("finished" "#7E9CD8")
+                      ("finished" "#83A3E2")
                       ("planned"  "#E6C384")
                       (_          "#98BB6C"))))
     (concat (propertize (make-string filled ?#) 'face `(:foreground ,bar-color))
@@ -454,7 +454,7 @@ Set GOOGLE_BOOKS_API_KEY in the .env file next to this file."
   (let* ((label (upcase (or status "?")))
          (colors (pcase status
                    ("active"   '("#98BB6C" "#231d2a"))
-                   ("finished" '("#7E9CD8" "#231d2a"))
+                   ("finished" '("#83A3E2" "#231d2a"))
                    ("planned"  '("#E6C384" "#231d2a"))
                    (_          '("#727169" "#231d2a"))))
          (bg (car colors))
@@ -521,7 +521,7 @@ fill='%s' text-anchor='middle' dominant-baseline='central'>%s</text></svg>"
     (when area-tags
       (insert dot)
       (insert (mapconcat (lambda (tag)
-                           (propertize tag 'face '(:foreground "#957FB8")))
+                           (propertize tag 'face '(:foreground "#C08EE1")))
                          area-tags
                          (propertize ", " 'face '(:foreground "#4d4554")))))
     (when (> total-pages 0)
@@ -530,14 +530,14 @@ fill='%s' text-anchor='middle' dominant-baseline='central'>%s</text></svg>"
     (when (> clock-min 0)
       (insert dot)
       (insert (propertize (book-gallery--format-hours clock-min)
-                          'face '(:foreground "#7E9CD8"))))
+                          'face '(:foreground "#83A3E2"))))
     ;; Reading pace: pages/hr + estimated time left
     (when (and (> clock-min 0) (> pages-read 0))
       (let* ((pages-per-hr (/ (* 60.0 pages-read) clock-min))
              (remaining (- total-pages pages-read))
              (hrs-left (if (> pages-per-hr 0) (/ remaining pages-per-hr) 0)))
         (insert dot)
-        (insert (propertize (format "%.0f p/hr" pages-per-hr) 'face '(:foreground "#957FB8")))
+        (insert (propertize (format "%.0f p/hr" pages-per-hr) 'face '(:foreground "#C08EE1")))
         (when (and (> remaining 0) (> hrs-left 0))
           (insert (propertize (format " ~%s left" (book-gallery--format-hours (round (* 60 hrs-left))))
                               'face '(:foreground "#727169"))))))
@@ -603,15 +603,15 @@ fill='%s' text-anchor='middle' dominant-baseline='central'>%s</text></svg>"
               dot
               (propertize (number-to-string active) 'face '(:foreground "#98BB6C"))
               (propertize "-" 'face '(:foreground "#4d4554"))
-              (propertize (number-to-string finished) 'face '(:foreground "#7E9CD8"))
+              (propertize (number-to-string finished) 'face '(:foreground "#83A3E2"))
               (propertize "-" 'face '(:foreground "#4d4554"))
               (propertize (number-to-string planned) 'face '(:foreground "#E6C384"))
               dot
-              (propertize "year " 'face '(:foreground "#7E9CD8"))
-              (propertize (book-gallery--format-hours year-min) 'face '(:foreground "#7E9CD8"))
+              (propertize "year " 'face '(:foreground "#83A3E2"))
+              (propertize (book-gallery--format-hours year-min) 'face '(:foreground "#83A3E2"))
               (propertize "-" 'face '(:foreground "#4d4554"))
               (propertize (format "%d %s" year-finished (if (= year-finished 1) "book" "books"))
-                          'face '(:foreground "#7E9CD8"))
+                          'face '(:foreground "#83A3E2"))
               dot
               (propertize (format "week %s" (book-gallery--format-hours week-min))
                           'face '(:foreground "#98BB6C"))
@@ -1140,7 +1140,7 @@ On clock-out, prompts for current page."
         (erase-buffer)
         (insert
          (propertize "yako's library keybindings\n\n" 'face '(:weight bold :height 1.2))
-         (propertize "Navigation\n" 'face '(:weight bold :foreground "#7E9CD8"))
+         (propertize "Navigation\n" 'face '(:weight bold :foreground "#83A3E2"))
          "  j/k        next/prev book\n"
          "  RET        open book\n"
          "  o          open in horizontal split\n"
@@ -1155,7 +1155,7 @@ On clock-out, prompts for current page."
          "  A          mark active\n"
          "  P          mark planned\n"
          "  1-5        set rating\n\n"
-         (propertize "View\n" 'face '(:weight bold :foreground "#957FB8"))
+         (propertize "View\n" 'face '(:weight bold :foreground "#C08EE1"))
          "  /          search by title\n"
          "  SPC m f s  filter by status\n"
          "  SPC m f t  filter by tag\n"
