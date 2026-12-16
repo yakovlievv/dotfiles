@@ -250,7 +250,8 @@ Spec: roam note "sleep scheduling". The night of bed-day D (the org day, until
   stamp went inactive (event deleted on the phone): no sleep planned, no alarm.
 - Making a day (`+endgame-day-ensure`, the init hook): staging moves an upcoming
   copy in when its `:NIGHT:` is the day before, then `+sleep-ensure-night` gives
-  the day last night's copy from the default.
+  the day last night's copy from the default. By hand the move runs even when
+  the day prompts are quit or fail, and again at every later entry of the day.
 - Server (emacsclient, JSON): `+sleep-plan-json`, `+sleep-clock-in-json` (closes
   every open clock in the vault first; `already` while any Sleep clock is open),
   `+sleep-clock-out-json`, `+sleep-next-json` (last night while its wake is ahead,
