@@ -742,15 +742,20 @@ reported, not fatal: the day is made anyway."
                     (list (find-buffer-visiting +endgame-upcoming-file)
                           (+endgame--sleep-source-buffer)))))
          (dirty (and fresh (seq-filter #'buffer-modified-p (funcall others)))))
-    (prog1 (apply fn args)
+    ;; unwind-protect: a C-g or error in the day prompts must not leave last
+    ;; night's copy behind in upcoming
+    (unwind-protect (apply fn args)
       (when (and fresh (org-entry-get day "ID"))
         (+endgame--merge-do-lists day))
-      (when (and fresh (not +endgame--no-staging) (org-entry-get day "ID"))
+      ;; every entry, not only the first: a day whose move was cut short
+      ;; gets its staged items (last night's Sleep) at its next entry
+      (when (and day (not +endgame--no-staging) (org-entry-get day "ID"))
         ;; the upcoming note (and the sleep source's :SKIP:) are saved (the
         ;; day is the buffer being written in): until then vault-api would
         ;; see the items in both places
         (let ((n (+endgame-stage-into-day day)))
-          (+endgame--sleep-ensure-night (+endgame--date (org-with-point-at day (+journal--day-time))))
+          (when fresh
+            (+endgame--sleep-ensure-night (+endgame--date (org-with-point-at day (+journal--day-time)))))
           (dolist (b (funcall others))
             (unless (memq b dirty)
               (with-current-buffer b (when (buffer-modified-p) (save-buffer)))))

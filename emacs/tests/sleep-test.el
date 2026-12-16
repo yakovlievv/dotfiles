@@ -271,6 +271,34 @@
         (+endgame--create-day (+endgame--date-time "2031-01-13") t))
       (should (equal asked '("Log morning? "))))))
 
+(ert-deftest sleep-day-init-moves-the-night-in-even-after-a-quit ()
+  (+sleep-test--with-vault
+    (+sleep-plan "2031-01-07")             ; planned ahead: waits in upcoming
+    (should (string-match-p ":NIGHT: +2031-01-07" (+endgame-test--read +endgame-upcoming-file)))
+    (add-hook 'org-journal-after-entry-create-hook #'+org-journal-init-day)
+    (unwind-protect
+        ;; yes to the morning log, then C-g at its first score
+        (cl-letf (((symbol-function 'y-or-n-p) (lambda (p) (equal p "Log morning? ")))
+                  ((symbol-function 'completing-read) (lambda (&rest _) (signal 'quit nil))))
+          (should (eq 'quit (condition-case nil
+                                (save-window-excursion
+                                  (org-journal-new-entry nil (+endgame--date-time "2031-01-08")))
+                              (quit 'quit)))))
+      (remove-hook 'org-journal-after-entry-create-hook #'+org-journal-init-day))
+    (should (= 1 (+sleep-test--sleep-children "2031-01-08")))
+    (should-not (string-match-p ":NIGHT: +2031-01-07" (+endgame-test--read +endgame-upcoming-file)))
+    ;; a day already made with its night left in upcoming gets it at its next entry
+    (+sleep-plan "2031-01-13")
+    (+sleep-test--day "2031-01-14")
+    (add-hook 'org-journal-after-entry-create-hook #'+org-journal-init-day)
+    (unwind-protect
+        (cl-letf (((symbol-function 'y-or-n-p) #'ignore))
+          (save-window-excursion
+            (org-journal-new-entry nil (+endgame--date-time "2031-01-14"))))
+      (remove-hook 'org-journal-after-entry-create-hook #'+org-journal-init-day))
+    (should (= 1 (+sleep-test--sleep-children "2031-01-14")))
+    (should-not (string-match-p ":NIGHT: +2031-01-13" (+endgame-test--read +endgame-upcoming-file)))))
+
 ;;; Task 3: clock in and out, the next night
 
 (defun +sleep-test--json (string)
