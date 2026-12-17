@@ -2,13 +2,12 @@
 nerdfont: true
 agent: claude
 
-# `wa` passes --base origin/HEAD; a plain `workmux add` uses main, never the current branch.
+# A plain `workmux add` branches from main, never the current branch.
 base_branch: auto
 
-# Do not switch to rebase/squash or merge_keep: false. The `task` watcher needs the
-# branch and its original commits to mark the ticket DONE.
 merge_strategy: merge
-merge_keep: true
+# A merge removes the window, the worktree and the local branch (the remote keeps the history).
+merge_keep: false
 
 window_placement: rightmost
 
@@ -28,3 +27,55 @@ files:
 # Update local main before merging into it.
 pre_merge:
   - '! git remote get-url origin >/dev/null 2>&1 || git -C "$WM_PROJECT_ROOT" pull --ff-only'
+
+# Runs after the merge, before the window and worktree go: push the merged main.
+# Also runs on `workmux rm`, where main hasn't moved and the push is a no-op.
+pre_remove:
+  - '! git -C "$WM_PROJECT_ROOT" remote get-url origin >/dev/null 2>&1 || git -C "$WM_PROJECT_ROOT" push -q origin HEAD'
+  - "<cleanup-node-modules>" # own pre_remove replaces workmux's default node_modules cleanup
+
+# Nerd Font status icons in tmux window names (robot / bell / check).
+status_icons:
+  working: "󰚩"
+  waiting: ""
+  done: ""
+
+# Shared by the dashboard and sidebar.
+stale_after: 2h
+
+sidebar:
+  width: 32
+  sort: priority        # waiting/done agents first
+  group_by: project
+  collapse_stale: true
+  agent_icons:
+    claude: { color: "#957FB8" }
+  # Rows under a project header: drop the repeated project name, lead with
+  # the window number and task, put branch/diff/PR on the second line.
+  templates:
+    grouped:
+      header: "#[fg=#957FB8,bold]{group}#[default] {fill} {group_status}"
+      tiles:
+        - "#[fg=#E6C384]{window_index}#[fg=#625E5A] · #[fg=#DCD7BA]{pane_title}"
+        - "#[fg=#7FB4CA]{git_branch}#[default] {git_stats} {pr_number} {pr_checks} {fill} #[fg=#938AA9,nodim]{elapsed}"
+
+# Colors match the tmux palette (@thm_* in tmux config).
+theme:
+  scheme: default
+  mode: dark
+  custom:
+    current_row_bg: "#38303f"
+    highlight_row_bg: "#4d4554"
+    current_worktree_fg: "#9CABCA"
+    text: "#DCD7BA"
+    dimmed: "#625E5A"
+    border: "#4d4554"
+    help_border: "#957FB8"
+    help_muted: "#938AA9"
+    header: "#957FB8"
+    keycap: "#E6C384"
+    info: "#7E9CD8"
+    success: "#98BB6C"
+    warning: "#FFA066"
+    danger: "#E46876"
+    accent: "#9CABCA"

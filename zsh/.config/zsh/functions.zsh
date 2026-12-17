@@ -23,8 +23,3 @@ function fastfetch() {
 		command fastfetch "$@"
 	fi
 }
-
-# workmux worktree from a fresh origin default branch: wa <branch> [workmux add flags]
-function wa() {
-	git fetch -q origin && workmux add "$@" --base origin/HEAD
-}
