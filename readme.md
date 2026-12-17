@@ -39,3 +39,16 @@ Neovim (`nvim/lua/plugins/colorscheme.lua`, kanagawa `colors.palette`) and tmux 
 ## Starship
 
 `starship/starship.toml`: plum greys, faint dot filler, exit code on failure. There is no live clock; past prompts show the time each command was run (`_transient_prompt` in `.zshrc`).
+
+## Pane keys: Ctrl+W chord, Ctrl+Backspace delete-word
+
+Same chord in tmux, Neovim and Doom: `Ctrl+W h/j/k/l` moves between panes, `Ctrl+W v` / `Ctrl+W s` split side by side / top and bottom. In Neovim the same keys move between splits and cross into tmux panes at the edge (`nvim/lua/plugins/navigator.lua`).
+
+Two keys have to stay apart, so the terminals (`ghostty/config`, `kitty/kitty.conf`, `wezterm/wezterm.lua`) rewrite them:
+
+- **Ctrl+Backspace** sends a plain `^W`. tmux has no binding for it, so every program gets it as delete-word (zsh, Claude Code, Neovim insert mode).
+- **The physical Ctrl+W key** sends the private sequence `\e[1337~`. tmux maps it to `User0` (`user-keys[0]` in `tmux/binds.conf`): in Neovim it becomes a real `^W`, elsewhere it opens the `ctrlw` key table. Pressing Ctrl+W twice sends a real `^W`.
+
+Outside tmux the physical Ctrl+W sends that private sequence, so programs there don't see it as `^W`.
+
+After changing these, quit and reopen the terminal (a config reload isn't reliable for keybinds) and `exec zsh` in open shells. If Ctrl+Backspace feels slow at the zsh prompt, some `^W…` chord is bound in zsh and it waits `KEYTIMEOUT` for the next key; check with `bindkey -M viins | grep '"\^W'`.
