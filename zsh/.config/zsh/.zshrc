@@ -81,8 +81,6 @@ bindkey '^Y' autosuggest-accept
 bindkey '^E' autosuggest-accept-word
 bindkey '^X^A' autosuggest-toggle # Ctrl+X then Ctrl+A
 
-bindkey '^[[127;5u' backward-kill-word # ctrl+backspace (terminal sends CSI-u)
-
 # precmd() { echo "" } # Optional blank line after each thing
 
 # ┌─ Transient prompt: collapse past prompts to `❯` with a timestamp on the right

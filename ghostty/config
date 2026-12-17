@@ -89,7 +89,10 @@ cursor-style = block
 cursor-style-blink = true
 
 # KEYBINDINGS
-keybind = ctrl+backspace=csi:127;5u
+keybind = ctrl+backspace=text:\x17
+# Physical ctrl+w sends a private sequence: tmux maps it to User0 (the C-w pane
+# chord, see tmux/binds.conf), leaving a real ^W free for ctrl+backspace.
+keybind = ctrl+w=csi:1337~
 
 # Force CSI-u encoding for keys tmux/legacy apps would otherwise collapse into
 # their C0 equivalents. Ghostty speaks the kitty keyboard protocol, but only
