@@ -52,3 +52,14 @@ Two keys have to stay apart, so the terminals (`ghostty/config`, `kitty/kitty.co
 Outside tmux the physical Ctrl+W sends that private sequence, so programs there don't see it as `^W`.
 
 After changing these, quit and reopen the terminal (a config reload isn't reliable for keybinds) and `exec zsh` in open shells. If Ctrl+Backspace feels slow at the zsh prompt, some `^W…` chord is bound in zsh and it waits `KEYTIMEOUT` for the next key; check with `bindkey -M viins | grep '"\^W'`.
+
+## Hopping between machines (tmux-hop)
+
+Every machine (MacBook `sirius`, homelab `server`, Arch workstation `arch`) runs its own normal tmux. You attach to one at a time, so there is no nesting: one prefix and one bar.
+
+- **prefix f** (`bin/tmux-sessionizer`) lists folders and sessions from every machine in `tmux/hosts`. This machine's entries come first. Other machines' entries are tagged `host ›`, and a machine that doesn't answer within 3 seconds is left out. `Ctrl+X` kills the highlighted session on whichever machine it lives on.
+- Picking an entry on this machine switches session as usual. Picking one on another machine detaches this terminal and attaches it to that machine's tmux (`ssh -t host tmux-hop attach …`).
+- `bin/tmux-hop loop` runs on the machine you sit at and does the hopping. It starts by itself on the first hop away from a plain `tm` client. Because the loop stays home, going sirius → server → sirius never stacks ssh in ssh. Detaching (`prefix d`) ends the loop and drops you back to the shell.
+- `tmux/hosts` holds one machine per line: name, then ssh target. A machine reads its own name from `~/.hop_name`, falling back to `hostname -s`. The homelab's hostname is `arch`, so it needs `~/.hop_name` set to `server`.
+- ssh connection sharing comes from the script itself (`ControlPath ~/.ssh/cm-%C`, kept for 10 minutes), so no `~/.ssh/config` change is needed.
+- To hop *onto* a machine, every other machine needs key-based ssh access to it, with its host key accepted once.

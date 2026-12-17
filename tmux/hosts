@@ -1,0 +1,5 @@
+# Machines that tmux-hop and the sessionizer (prefix f) can reach: name, ssh target.
+# A machine knows its own name from ~/.hop_name, else `hostname -s`.
+sirius  yako@sirius
+server  liev@server
+arch    liev@arch
