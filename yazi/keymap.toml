@@ -2,3 +2,9 @@
 on = "l"
 run = "plugin smart-enter"
 desc = "Enter the child directory, or open the file"
+
+# No native drag-out on macOS: reveal in Finder, then drag from there.
+[[mgr.prepend_keymap]]
+on = "R"
+run = 'shell -- open -R "$@"'
+desc = "Reveal in Finder (to drag out)"
