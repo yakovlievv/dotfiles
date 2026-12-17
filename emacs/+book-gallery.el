@@ -416,8 +416,10 @@ Set GOOGLE_BOOKS_API_KEY in the .env file next to this file."
 
 ;;; Cover image handling
 
+;; Not the temp dir: macOS wipes it, forcing a ~9s re-download of every cover.
 (defvar book-gallery--cover-dir
-  (expand-file-name "book-gallery-covers" (temporary-file-directory)))
+  (expand-file-name "book-gallery-covers/"
+                    (if (boundp 'doom-cache-dir) doom-cache-dir user-emacs-directory)))
 
 (defun book-gallery--extract-cover-url (props)
   "Extract cover URL from PROPS, stripping org link brackets."

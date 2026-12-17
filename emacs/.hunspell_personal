@@ -1,4 +1,4 @@
-personal_ws-1.1 en_US 231
+personal_ws-1.1 en_US 245
 accessor
 adelina
 aff
@@ -14,7 +14,10 @@ askesis
 atomicity
 auth
 auths
+autosave
+autosuggestions
 backend
+backlinks
 batcave
 bd
 bedsheets
@@ -32,6 +35,7 @@ cli
 clocktable
 cmd
 commited
+commonjs
 comparator
 composability
 composable
@@ -55,6 +59,8 @@ dotfiles
 duolingo
 dzereltse
 dzereltse's
+dzeretlse
+el
 endocannabinoids
 enharmonic
 env
@@ -78,6 +84,8 @@ inodes
 integrations
 invoker
 irreg
+iterable
+iterables
 jetbrainsmono
 jin
 journaling
@@ -100,6 +108,7 @@ lilya
 linkable
 localhost
 localstorage
+lockfile
 lsusb
 luhmann
 luhmann's
@@ -123,6 +132,7 @@ niklas
 noice
 noter
 npm
+nullish
 nvim
 oauth
 oksana
@@ -131,6 +141,7 @@ ostap
 pdf's
 pdfs
 peerdependencies
+peerdependency
 performant
 phycology
 pipelining
@@ -166,6 +177,7 @@ sofiya
 solya
 solya's
 spoilt
+src
 stative
 storyline
 structurization
@@ -191,6 +203,7 @@ tetya
 tg
 thinkpad
 timestamptz
+titlebar
 tmn
 tmux
 todo's
@@ -198,6 +211,7 @@ tourette
 trackpad
 transclusion
 translation
+truthy
 ultracode
 ulyana
 unaccessible

@@ -1,3 +1,17 @@
 git:
   diffRenderers:
     - command: delta --dark --paging=never --line-numbers --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}"
+gui:
+  nerdFontsVersion: "3"
+  # Kanagawa colours, copied from what snacks.nvim generates (~/.cache/nvim/lazygit-theme.yml)
+  # so lazygit outside nvim (tmux popup) looks the same.
+  theme:
+    activeBorderColor: ["#ff9e3b", "bold"]
+    searchingActiveBorderColor: ["#ff9e3b", "bold"]
+    inactiveBorderColor: ["#54546d"]
+    selectedLineBgColor: ["#223249"]
+    optionsTextColor: ["#7e9cd8"]
+    defaultFgColor: ["#dcd7ba"]
+    unstagedChangesColor: ["#e82424"]
+    cherryPickedCommitFgColor: ["#7e9cd8"]
+    cherryPickedCommitBgColor: ["#e6c384"]

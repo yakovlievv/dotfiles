@@ -25,6 +25,8 @@ The vault note "areas" is the registry (colour, sources, `SESSION_TEMPLATE`,
 | `+endgame-capture.el` | Capture (`SPC SPC`: `i` inbox with an optional date, `t` task with an area picker, `s` session), session templates, day creation, upcoming→day staging, the areas registry. One implementation, `+endgame-capture`, that the menu, the phone and the calendar all use (`+endgame-capture-json`). An area's clocked files (`SOURCES`): one file, one area, the narrowest source wins (`+endgame--files-of-others`: `file:` over a tag, a topic tag over a node-type tag in `+endgame-node-type-tags`, then fewer files, then the area listed first), same ladder as the calendar in vault-backend. |
 | `+endgame-todo.el` | What the phone, the calendar and Claude do to a task, done by org itself: `+endgame-todo-json` (a state change: CLOSED, logbook, repeaters, blockers, notes), `+endgame-plan-json` (SCHEDULED/DEADLINE), `+endgame-priority-json`, `+endgame-keywords-json` (for `/meta`). Never prompt; refusals are `[invalid]` errors. vault-backend has no copy of this logic. |
 | `+sleep.el` | Sleep scheduling: each night's `Sleep` heading, clocked in/out through vault-api. Loaded after `+endgame-capture`. |
+| `+node-types.el` | The one reader of node types and tag trees, defined in the vault note *my vault* (Node types, Tag trees). `+node-types` / `+node-types-json`; used by the sidebar, area ranking, org group tags and the heading-link type prompt. Only id in code: `+node-types-id`. Design: `docs/2026-12-12-node-type-tree-design.md`. |
+| `+tag-tree.el` | Sidebar (`SPC o s`, `S-TAB` folds all, `/` goes to an entry by name, unfolding its branch, `n`/`N` next/previous match, `v`/`V` cycle/pick a view (the nesting order), `c`/`m` build/change one in a one-level-per-line editor (`C-c C-c` saves, `C-c C-k` cancels), `d` deletes one; saved views live in the vault; `?` lists the keys): the vault as a tree — node type → tag-tree paths → nodes, a node with `:BELONGS:` under its parent; ⚠ for typing mistakes; a type or tag shows the `:ICON:` its definition heading sets. Looks like a VS Code tree: guides, chevrons and icons are an SVG `line-prefix` (the cursor can't land on them), `+tag-tree-icon-style` colours icons, `+tag-tree-tag-tint` colours group names (`M-x my/tag-tree-cycle-tag-tint` tries the options), counts sit at the right edge. Reads the org-roam db. |
 | `tests/` | ERT suites, run in batch without Doom (see each file's header). |
 | `.hunspell_personal` | Personal word list, version-controlled. |
 | `.env` | `GOOGLE_BOOKS_API_KEY` for ISBN lookup. |
@@ -39,7 +41,7 @@ The vault note "areas" is the registry (colour, sources, `SESSION_TEMPLATE`,
 - **emacs** dired +icons, electric, ibuffer, undo, vc
 - **checkers** syntax, spell +hunspell, grammar
 - **tools** eval +overlay, lookup, magit, pdf
-- **lang** `org` with `+roam +journal +pomodoro +agenda +habits +present +pretty +pandoc +dragndrop`, emacs-lisp, markdown, sh
+- **lang** `org` with `+roam +journal +agenda +habits +pretty +pandoc +dragndrop`, emacs-lisp, javascript, markdown, sh, yaml (javascript and yaml are only there so src blocks get highlighted; js, ts and yaml blocks switch to tree-sitter modes once their grammars are installed)
 - **app** calendar · **config** default +bindings +smartparens, **literate**
 
 Extra packages: org-roam, org-ql, org-roam-ql, org-roam-ui, org-appear, org-modern,
@@ -115,9 +117,8 @@ Helpers: `my/ensure-vsplit-window`, `my/kill-image-buffers`,
 **Insertion**
 - `my/org-insert-material-links` — recursive picker over `material/`, TAB marks
   multiple, idle-timer-debounced preview while scrolling, inserts `file:` links.
-- `my/org-insert-external-link` — picks by description from
-  `~/org/roam/external-links.org`. `my/migrate-external-links-to-central` is the
-  one-shot harvester that built that file from `:material:` notes.
+- `my/org-insert-external-link` — scans every `:material:` and `:english:` note
+  for http(s) links and picks one by its name, showing the note it lives in.
 
 **Opening** — `my/org-ret-dwim` on `RET`: image links open in the macOS default app
 via `open`, everything else falls through to `+org/dwim-at-point`. Same `open`
@@ -300,7 +301,7 @@ notes as a cover-art grid.
 - **Header**: weekly goal (`book-gallery-weekly-goal-minutes`, set to 180 in the
   config), reading streak (`--calculate-streak`), and a 12-week contribution heatmap
   (`--render-heatmap`, `book-gallery-heatmap-weeks`).
-- **Entries**: cover images downloaded and cached under `--cover-dir`, SVG status
+- **Entries**: cover images downloaded once and cached under `--cover-dir` (`doom-cache-dir`/book-gallery-covers, survives reboots), SVG status
   badges, star ratings, progress bars.
 - **ISBN**: `book-gallery-new-from-isbn` / `-fill-from-isbn` hit Google Books
   (`GOOGLE_BOOKS_API_KEY` read from `.env` via `--read-env-var`).

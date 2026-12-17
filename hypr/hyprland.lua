@@ -13,7 +13,7 @@ local programs = {
 ------------------
 
 require("keybinds")(programs)
-local colors = require("mocha")
+local colors = require("kanagawa-plum")
 
 -----------------
 ---- MONITOR ----
@@ -112,7 +112,7 @@ hl.config({
 			enabled = true,
 			range = 3,
 			render_power = 4,
-			color = 0xee1a1a1a,
+			color = 0xee0d0a10, -- plum crust
 		},
 
 		blur = {

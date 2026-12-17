@@ -46,6 +46,7 @@
 (dolist (code (+endgame-test--config-blocks))
   (eval (car (read-from-string (concat "(progn " code "\n)"))) t))
 (require 'org-journal)
+(load (expand-file-name "../+node-types.el" (file-name-directory (or load-file-name buffer-file-name))) nil t)
 (load (expand-file-name "../+endgame-capture.el" (file-name-directory (or load-file-name buffer-file-name))) nil t)
 (load (expand-file-name "../+sleep.el" (file-name-directory (or load-file-name buffer-file-name))) nil t)
 
@@ -302,6 +303,8 @@ a file: source beats any tag, and of two topic tags the narrower wins."
       (note "both" ":system:cs:") (note "proj-cs" ":project:cs:") (note "cs" ":cs:")
       (note "pinned" ":system:") (note "narrow" ":x:y:") (note "wide" ":x:")
       (note "tie1" ":p:q:")
+      (cl-letf (((symbol-function '+node-types-wide-p) ; the vault's definition: system, project are types
+                 (lambda (tag &optional _) (member tag '("system" "project")))))
       (let* ((+endgame--areas-cache nil)
              ;; maintenance is listed FIRST: order alone would give it every shared file
              (+endgame-areas-file
@@ -321,7 +324,7 @@ a file: source beats any tag, and of two topic tags the narrower wins."
         (should (equal (files "narrow") '("narrow.org")))
         (should (equal (files "wide") '("wide.org")))
         (should (equal (files "first") '("tie1.org")))
-        (should-not (files "second"))))))
+        (should-not (files "second")))))))
 
 ;;; Sessions, days
 

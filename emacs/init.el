@@ -66,7 +66,9 @@
        (org +dragndrop +roam +agenda +habits +pretty +pandoc +journal)  ; org-pomodoro comes from packages.el (no +pomodoro flag in this Doom)
        emacs-lisp        ; drown in parentheses
        markdown          ; writing docs for people to ignore
+       javascript        ; js/ts in org src blocks
        sh                ; she sells {ba,z,fi}sh shells on the C xor
+       yaml              ; yaml in org src blocks
 
        :email
 

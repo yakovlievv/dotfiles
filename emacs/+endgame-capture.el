@@ -920,10 +920,8 @@ or nil), sources (the SOURCES words), id. Never hardcoded: read from
   (seq-find (lambda (a) (equal (alist-get 'tag a) tag)) (+endgame-areas)))
 
 (defun +endgame--files-with-filetag (tag)
-  "Vault files whose #+filetags has TAG (archives, templates and config left out)."
-  (seq-remove (lambda (f) (string-match-p "/archive/" f))
-              (+endgame--rg-files (format "^#\\+(?i:filetags):.*:%s:" (regexp-quote tag))
-                                  (list +endgame-vault-dir))))
+  "Vault files whose #+filetags has TAG or a tag under it (archives, templates and config left out)."
+  (+node-types-notes-with-tag tag +endgame-vault-dir))
 
 (defun +endgame--prop-sources (key)
   "(FILE . ID) of every journal heading with property KEY and an :ID:."
@@ -941,16 +939,13 @@ or nil), sources (the SOURCES words), id. Never hardcoded: read from
                  (push (cons file id) out))))))))
     (nreverse out)))
 
-(defconst +endgame-node-type-tags
-  '("system" "project" "atomic" "concept" "material" "component" "sub" "tmn" "index" "structure" "topic")
-  "Filetags that say what kind of note it is, not what it is about.
-A topic tag (cs, piano) is narrower than any of these. shortcut: a fixed
-list, mirrored by NODE_TYPE_TAGS in vault-MCP core/areas.ts; add a new
-node type in both.")
+(declare-function +node-types-wide-p "+node-types")
+(declare-function +node-types-notes-with-tag "+node-types")
 
 (defun +endgame--tag-rank (tag)
   "How wide filetag TAG is as a claim, (NODE-TYPE-P . FILES): smaller is narrower."
-  (cons (if (member tag +endgame-node-type-tags) 1 0)
+  ;; wide: a node type or a non-domain tree tag, from the vault's definition
+  (cons (if (+node-types-wide-p tag) 1 0)
         (length (+endgame--files-with-filetag tag))))
 
 (defun +endgame--files-of-others (area tag)

@@ -1,0 +1,43 @@
+/* Kanagawa Plum: kanagawa wave accents, sumiInk backgrounds swapped for plum */
+@define-color sumiInkDeep #0d0a10; /* plum crust, bar background */
+@define-color sumiInkEdge #141018; /* plum mantle, bar outline */
+@define-color sumiInk0 #141018;
+@define-color sumiInk1 #1c1721;
+@define-color sumiInk2 #1c1721;
+@define-color sumiInk3 #231d2a;
+@define-color sumiInk4 #38303f;
+@define-color sumiInk5 #4d4554;
+@define-color sumiInk6 #54546D;
+@define-color waveBlue1 #223249;
+@define-color waveBlue2 #2D4F67;
+@define-color winterGreen #2B3328;
+@define-color winterYellow #49443C;
+@define-color winterRed #43242B;
+@define-color winterBlue #252535;
+@define-color autumnGreen #76946A;
+@define-color autumnRed #C34043;
+@define-color autumnYellow #DCA561;
+@define-color samuraiRed #E82424;
+@define-color roninYellow #FF9E3B;
+@define-color waveAqua1 #6A9589;
+@define-color dragonBlue #658594;
+@define-color oldWhite #C8C093;
+@define-color fujiWhite #DCD7BA;
+@define-color fujiGray #727169;
+@define-color oniViolet #957FB8;
+@define-color oniViolet2 #b8b4d0;
+@define-color crystalBlue #7E9CD8;
+@define-color springViolet1 #938AA9;
+@define-color springViolet2 #9CABCA;
+@define-color springBlue #7FB4CA;
+@define-color lightBlue #A3D4D5;
+@define-color waveAqua2 #7AA89F;
+@define-color springGreen #98BB6C;
+@define-color boatYellow1 #938056;
+@define-color boatYellow2 #C0A36E;
+@define-color carpYellow #E6C384;
+@define-color sakuraPink #D27E99;
+@define-color waveRed #E46876;
+@define-color peachRed #FF5D62;
+@define-color surimiOrange #FFA066;
+@define-color katanaGray #717C7C;

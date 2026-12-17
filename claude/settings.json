@@ -7,7 +7,6 @@
       "Bash(supabase db push)"
     ]
   },
-  "model": "sonnet",
   "skillOverrides": {
     "vercel:access-protected-vercel-deployment": "off",
     "vercel:ai-gateway": "off",
