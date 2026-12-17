@@ -89,7 +89,7 @@ cursor-style = block
 cursor-style-blink = true
 
 # KEYBINDINGS
-keybind = ctrl+backspace=text:\x17
+keybind = ctrl+backspace=csi:127;5u
 
 # Force CSI-u encoding for keys tmux/legacy apps would otherwise collapse into
 # their C0 equivalents. Ghostty speaks the kitty keyboard protocol, but only

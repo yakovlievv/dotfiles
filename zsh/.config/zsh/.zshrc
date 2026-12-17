@@ -81,15 +81,7 @@ bindkey '^Y' autosuggest-accept
 bindkey '^E' autosuggest-accept-word
 bindkey '^X^A' autosuggest-toggle # Ctrl+X then Ctrl+A
 
-# C-w h/j/k/l switches tmux panes; a lone C-w still deletes a word after
-# KEYTIMEOUT. tmux forwards C-w to zsh at the prompt (see tmux/binds.conf).
-for _k _d in h L j D k U l R; do
-    eval "_tmux-pane-$_k() { tmux select-pane -$_d }"
-    zle -N _tmux-pane-$_k
-    bindkey -M viins "^W$_k" _tmux-pane-$_k
-    bindkey -M vicmd "^W$_k" _tmux-pane-$_k
-done
-unset _k _d
+bindkey '^[[127;5u' backward-kill-word # ctrl+backspace (terminal sends CSI-u)
 
 # precmd() { echo "" } # Optional blank line after each thing
 

@@ -52,11 +52,11 @@ config.enable_wayland = false -- if relevant, no direct "shell integration" togg
 
 -- Keybindings
 config.keys = {
-    -- Ctrl + Backspace → send ^W
+    -- Ctrl + Backspace → CSI-u, kept distinct from C-w (tmux pane chord)
     {
         key = "Backspace",
         mods = "CTRL",
-        action = wezterm.action.SendKey({ key = "w", mods = "CTRL" }),
+        action = wezterm.action.SendString("\x1b[127;5u"),
     },
 }
 
