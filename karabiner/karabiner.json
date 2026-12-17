@@ -416,8 +416,7 @@
                                 },
                                 "to": [
                                     {
-                                        "key_code": "d",
-                                        "modifiers": ["left_control", "left_option", "left_shift", "left_command"]
+                                        "shell_command": "/usr/bin/open -g \"$HOME/Applications/Dictate.app\""
                                     }
                                 ],
                                 "type": "basic"

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Builds ~/Applications/Dictate.app from main.swift. Bound to super+d in karabiner/super.conf.
+set -e
+cd "$(dirname "$0")"
+app="$HOME/Applications/Dictate.app"
+mkdir -p "$app/Contents/MacOS"
+swiftc -O main.swift -o "$app/Contents/MacOS/Dictate"
+cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>local.dictate</string>
+  <key>CFBundleName</key><string>Dictate</string>
+  <key>CFBundleExecutable</key><string>Dictate</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSUIElement</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Dictate transcribes your voice locally with whisper.</string>
+</dict></plist>
+PLIST
+codesign --force -s - "$app"
+echo "built $app"

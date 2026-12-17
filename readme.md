@@ -63,3 +63,11 @@ Every machine (MacBook `sirius`, homelab `server`, Arch workstation `arch`) runs
 - `tmux/hosts` holds one machine per line: name, then ssh target. A machine reads its own name from `~/.hop_name`, falling back to `hostname -s`. The homelab's hostname is `arch`, so it needs `~/.hop_name` set to `server`.
 - ssh connection sharing comes from the script itself (`ControlPath ~/.ssh/cm-%C`, kept for 10 minutes), so no `~/.ssh/config` change is needed.
 - To hop *onto* a machine, every other machine needs key-based ssh access to it, with its host key accepted once.
+
+## Dictation (mac/dictate)
+
+Free, local replacement for Wispr Flow on the Mac. Code and details: `mac/dictate/README.md`.
+
+- Super+D starts; Super+D again stops and pastes into the focused app. Your clipboard is restored afterwards.
+- A small pill at the bottom of the screen shows the live transcript as you talk. Esc twice discards, Tab cycles the language (auto → EN → UK → RU), Cmd+E opens the text in nvim.
+- Build once with `mac/dictate/build`. Needs `brew install whisper-cpp` and the model in `~/.local/share/dictate/`.
