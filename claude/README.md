@@ -11,6 +11,21 @@ for f in CLAUDE.md settings.json; do
 done
 ```
 
+## Skills
+
+Link the ones in `skills/`:
+
+```sh
+mkdir -p ~/.claude/skills
+for s in ~/dotfiles/claude/skills/*/; do ln -sfn "${s%/}" ~/.claude/skills/; done
+```
+
+- `ticket`: at a session's first real task, finds or creates its vault ticket (the
+  ticket's `:ID:` is the session's uuid) and gives the tmux window a one-word name.
+- `done`: docs and vault note, ticket DONE, merge and clean up the worktree or commit
+  dotfiles on the homelab, close the window.
+- `my-study`: the study curriculum.
+
 ## Theme
 
 `themes/kanagawa-plum.json` is the same palette as the rest of the setup. Link it,
