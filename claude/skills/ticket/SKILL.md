@@ -68,4 +68,5 @@ No git (`~/org`, `~/dotfiles`): work in place.
 ## While working
 
 Keep the ticket true with `vault_ticket`: tick steps, add what was decided and found.
+Read it right before each write, and keep its heading line, tags (`:ai_gen:`) and drawers as they are.
 When the user says it's done, use the `done` skill.
