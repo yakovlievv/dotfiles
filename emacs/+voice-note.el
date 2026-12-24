@@ -39,11 +39,12 @@ Kept out of the vault's git history; org-attach only stores a symlink."
 \"avfoundation\" on macOS; \"pulse\" on Linux (PipeWire serves it too)."
   :type 'string :group 'voice-note)
 
-(defcustom voice-note-input-device ":MacBook Air Microphone"
+(defcustom voice-note-input-device ":default"
   "AVFoundation input spec, as \"VIDEO:AUDIO\".
-Prefer a device *name* over an index: indices shift around when an
-iPhone continuity microphone appears or disappears.  List the available
-devices with
+\"default\" is the input selected in macOS sound settings, so connected
+headphones are used.  To pin a device, use its name, not an index:
+indices shift around when an iPhone continuity microphone appears or
+disappears.  List the available devices with
 
   ffmpeg -f avfoundation -list_devices true -i \"\""
   :type 'string :group 'voice-note)
@@ -70,7 +71,7 @@ the bytes into `.attach', which puts them under version control."
                  (const :tag "Move" mv))
   :group 'voice-note)
 
-(defcustom voice-note-circle-input-device "MacBook Air Camera:MacBook Air Microphone"
+(defcustom voice-note-circle-input-device "MacBook Air Camera:default"
   "AVFoundation \"VIDEO:AUDIO\" spec a circle records from."
   :type 'string :group 'voice-note)
 
