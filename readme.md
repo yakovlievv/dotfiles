@@ -58,11 +58,12 @@ After changing these, quit and reopen the terminal (a config reload isn't reliab
 Every machine (MacBook `sirius`, homelab `server`, Arch workstation `arch`) runs its own normal tmux. You attach to one at a time, so there is no nesting: one prefix and one bar.
 
 - **prefix f** (`bin/tmux-sessionizer`) lists folders and sessions from every machine in `tmux/hosts`. This machine's entries come first. Other machines' entries are tagged `host ›`, and a machine that doesn't answer within 3 seconds is left out. `Ctrl+X` kills the highlighted session on whichever machine it lives on.
+- **prefix C-f** (`tmux-sessionizer --recent`) lists only live sessions, from every machine, last used first and without the current one. So `C-Space C-f Enter` toggles between the last two sessions, also across machines. A machine that didn't answer is not waited for again (`~/.cache/tmux-hop/down/`); each press checks on it in the background, so it's back in the list one press after it comes online. On a machine that can't ssh to the one you sit at, that one shows as `← back to <machine>`.
 - Picking an entry on this machine switches session as usual. Picking one on another machine detaches this terminal and attaches it to that machine's tmux (`ssh -t host tmux-hop attach …`). A terminal that hopped in also gets `← back to <machine>` at the top, which returns to the session it left. This works even when this machine can't ssh to that one. The prefix (`C-Space`) and the top bar are the same everywhere (`tmux/tmux.conf`); only the bar contents differ per machine.
 - `bin/tmux-hop loop` runs on the machine you sit at and does the hopping. It starts by itself on the first hop away from a plain `tm` client. Because the loop stays home, going sirius → server → sirius never stacks ssh in ssh. Detaching (`prefix d`) ends the loop and drops you back to the shell.
 - `tmux/hosts` holds one machine per line: name, then ssh target. A machine reads its own name from `~/.hop_name`, falling back to `hostname -s`. The homelab's hostname is `arch`, so it needs `~/.hop_name` set to `server`.
 - ssh connection sharing comes from the script itself (`ControlPath ~/.ssh/cm-%C`, kept for 10 minutes), so no `~/.ssh/config` change is needed.
-- To hop *onto* a machine, every other machine needs key-based ssh access to it, with its host key accepted once.
+- To hop *onto* a machine, every other machine needs key-based ssh access to it, with its host key accepted once. On the Mac, `zsh/.zshenv` adds Homebrew to `PATH`, because `ssh sirius tmux …` is not a login shell.
 
 ## Dictation (mac/dictate)
 
@@ -71,3 +72,13 @@ Free, local replacement for Wispr Flow on the Mac. Code and details: `mac/dictat
 - Super+D starts; Super+D again stops and pastes into the focused app. Your clipboard is restored afterwards.
 - A small pill at the bottom of the screen shows the live transcript as you talk. Esc twice discards, Tab cycles the language (auto → EN → UK → RU), Cmd+E opens the text in nvim.
 - Build once with `mac/dictate/build`. Needs `brew install whisper-cpp` and the model in `~/.local/share/dictate/`.
+
+## Touch ID for sudo (mac/touchid-sudo)
+
+- Run once per Mac: `brew install pam-reattach`, then `sudo ~/dotfiles/mac/touchid-sudo`. It writes `/etc/pam.d/sudo_local`, which survives macOS updates, and undoes itself if sudo stops working.
+- `pam_reattach` is what makes the prompt appear inside tmux. The script copies it to `/usr/local/lib/pam` owned by root, because sudo loads it as root and `/opt/homebrew` is writable without a password. Rerun the script to pick up a new version.
+- To undo: `sudo rm /etc/pam.d/sudo_local`.
+
+## ssh into the Mac: keys only
+
+Password login is off in `/etc/ssh/sshd_config.d/010-keys-only.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`). Its name sorts before `100-macos.conf` because sshd keeps the first value it reads. A machine that needs to ssh in must have its public key in `~/.ssh/authorized_keys`. To undo, delete the file.

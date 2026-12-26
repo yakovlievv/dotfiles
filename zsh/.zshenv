@@ -13,6 +13,8 @@ export XDG_CACHE_HOME="$HOME/.cache"
 export XDG_DOWNLOAD_DIR="$HOME/down"
 
 export PATH="$XDG_BIN_HOME:$HOME/bin:$XDG_CONFIG_HOME/emacs/bin:$HOME/.local/share/nvim/mason/bin:$PATH"
+# .zprofile puts brew first in login shells; `ssh mac cmd` (tmux-hop) only reads this file
+[[ -d /opt/homebrew/bin && ":$PATH:" != *:/opt/homebrew/bin:* ]] && PATH="$PATH:/opt/homebrew/bin"
 
 # moving other files to correct paths
 # export STCONFDIR=$XDG_CONFIG_HOME/syncthing
